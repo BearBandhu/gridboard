@@ -1,0 +1,19 @@
+/* encounters on the road */
+.boon{text-align:center;font-size:15px;line-height:1.3;color:var(--gold)}
+#panel:has(.tale){max-height:62%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.tale{display:grid;gap:10px;line-height:1.45}.tale .speech{padding-left:12px;border-left:1px solid var(--gold)}
+.news{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;color:var(--mint)}
+.choices{display:grid;gap:8px}
+.choice{display:flex;gap:14px;align-items:center;min-height:50px;padding:7px 16px;border:1px solid var(--line);border-radius:16px;text-align:left;line-height:1.25}.choice:active:not(:disabled){background:#3a3442}
+.choice small{flex:none;text-align:right;font-size:14px;line-height:1.25;color:var(--gold)}.choice svg{width:22px;height:22px;flex:none;color:var(--foe)}.choice:disabled{opacity:.45;cursor:default}
+
+/* choosing abilities */
+.opt i{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:var(--mint)}.opt i svg{width:16px;height:16px;stroke-width:2.5}
+.opt[aria-pressed=true] i{border-color:var(--mint)}.opt[aria-pressed=true] b{color:var(--mint)}.opt[aria-disabled]{opacity:.5}
+.lvh{color:var(--gold);padding:12px 0 6px;font-size:15px}
+.stick{position:sticky;bottom:calc(-18px - var(--sb));background:var(--solid);padding:12px 0 calc(12px + var(--sb));margin-bottom:calc(-12px - var(--sb))}
+.feat{display:flex;gap:12px}
+/* The approach: how watchful a place is, the stealth rolls, and who waits where. */
+.wary{display:flex;align-items:center;gap:8px;font-size:16px}.wary span{display:flex;gap:1px}.wary svg{width:19px;height:19px;opacity:.28}.wary svg.on{opacity:1;color:var(--gold)}.wary.w3 svg.on{color:var(--foe)}.wary small{margin-left:auto;font-size:14px;opacity:.8}#panel.paper .wary svg.on{color:#8a4b12}#panel.paper .wary.w3 svg.on{color:#a3261c}
+.sneak{display:grid;gap:8px;list-style:none;padding:0;margin:0}.sneak li{display:flex;gap:12px;align-items:center;line-height:1.2}.sneak img,.lurk img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:1.5px solid var(--hair);flex:none}.sneak small{display:block;font-size:14px;color:var(--soft)}.sneak em{font-style:normal;font-size:20px;text-align:right;min-width:64px}.sneak .in em,.sneak .in em small{color:var(--mint)}.sneak .out em,.sneak .out em small{color:var(--foe)}.sneak .in img{border-color:var(--mint)}.sneak .out img{border-color:var(--foe)}
+.lurk{display:flex;gap:8px;flex-wrap:wrap}.lurk button{display:flex;align-items:center;gap:8px;min-height:50px;padding:3px 14px 3px 4px;border:1px solid var(--hair);border-radius:26px}.lurk button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}

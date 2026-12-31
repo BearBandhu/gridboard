@@ -1,0 +1,41 @@
+/* the map of an adventure: a clear page over the clay country, which only carries what can be tapped (chart.js moves the view along) */
+#chart{position:fixed;inset:0;z-index:1;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}#chart::-webkit-scrollbar{display:none}
+#chart .sheet{position:relative;width:100%}
+#chart .stop{position:absolute;width:64px;height:68px;margin:-38px 0 0 -32px;border-radius:24px}#chart .stop.boss{width:190px;height:190px;margin:-110px 0 0 -95px;border-radius:50%}
+#chart .stop:focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #17141b}
+/* the signs under the models */
+#marks{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}.mk{position:absolute;left:0;top:0;color:#fff}
+.mk svg{position:absolute;left:-14px;top:-7px;width:28px;height:28px;stroke-width:1.9;filter:drop-shadow(0 0 1px #17141b) drop-shadow(0 0 2px #17141b) drop-shadow(0 1px 2px #17141b)}
+.mk.open svg,.mk.sel svg{color:#ffe08a}.mk.sel svg{scale:1.2}.mk.gone svg{opacity:.45}.mk.was svg,.mk.here svg{display:none}
+.mk.lair{width:0;display:flex;flex-direction:column;align-items:center;text-align:center;white-space:nowrap;text-shadow:0 0 3px #17141b,0 1px 8px #17141b}.mk.lair h2{font-size:30px;font-weight:500}.mk.lair p{font-size:16px;line-height:1.2;margin-top:2px}
+/* notes beside the map are paper too */
+body.charting #name{visibility:hidden}
+#panel.paper,#card.paper{--bg:#fbf6e9;--solid:#fbf6e9;--ink:#211c26;--soft:#5a525c;--line:#211c2680;--hair:#211c2630;--mint:#0d6351;--foe:#a02718;--gold:#7a4310;color:var(--ink);background:var(--bg)}
+#panel.paper{border:2px solid #17141b;border-bottom:0;border-radius:18px 18px 0 0;gap:11px;padding-top:12px}
+.paper .btn:active:not(:disabled),.paper .choice:active:not(:disabled){background:#eadfc4}.paper .btn.go{background:#0d6351;border-color:#0d6351;color:#fff}.paper .btn.go:active:not(:disabled){background:#0a4c3e}
+/* the party's line: portraits ringed by their health, then what they carry */
+.band2{display:flex;gap:8px;align-items:center}.band2 .hp1{position:relative;width:48px;height:48px;border-radius:50%;padding:4px;flex:none;background:conic-gradient(var(--c,#2f86a8) var(--hp),#211c2626 0)}.hp1.low{--c:#a02718}.hp1 img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 18%;background:#d9cda8}.hp1 u{position:absolute;right:-2px;top:-2px;width:13px;height:13px;border-radius:50%;background:#c9851a;border:2px solid #fbf6e9}
+.own{flex:1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 14px;font-size:16px}.own span{display:flex;gap:4px;align-items:center;white-space:nowrap}.own svg{width:20px;height:20px}
+.spot{display:grid;gap:5px}.spot h2{font-size:24px}.spot .sort{color:var(--gold);font-size:15px}.spot p{line-height:1.35}
+.faces{display:flex;align-items:center;gap:6px}.faces img{width:38px;height:38px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:1.5px solid var(--foe);background:#d9cda8}
+.pays{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:16px;color:var(--gold)}.pays span{display:flex;gap:5px;align-items:center}.pays svg{width:20px;height:20px}
+.jobs li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair)}.jobs svg{width:24px;height:24px;flex:none;color:var(--gold)}.jobs small{display:block;font-size:14px;color:var(--soft)}
+/* setting out */
+.three{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.three button{font-size:13px}.three button i{position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--mint);color:#17141b;font-style:normal;font-weight:600;line-height:20px}
+.skulls{display:inline-flex;gap:3px;vertical-align:-4px;color:var(--foe)}.skulls svg{width:20px;height:20px;stroke-width:1.6}.skulls .no{opacity:.28}
+.felled{color:var(--mint)}
+/* camps, merchants and towns */
+.who3{display:grid;gap:8px}.who3 button{display:flex;gap:12px;align-items:center;text-align:left;min-height:54px;padding:6px 14px 6px 8px;border:1px solid var(--line);border-radius:16px;line-height:1.2}.who3 button:active:not(:disabled){background:#3a3442}.who3 button:disabled{opacity:.5}.who3 img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 20%;background:#2b2632;flex:none}.who3 svg{width:26px;height:26px;margin:0 6px;flex:none;color:var(--gold)}.who3 small{display:block;font-size:14px;color:var(--soft)}.who3 .new{color:var(--gold);font-size:14px;flex:none}
+#panel:has(.who3){max-height:58%}
+#panel:has(.long){overflow:hidden}.long{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;flex:0 1 auto;min-height:0}
+.vit{display:grid;gap:8px;border-bottom:1px solid var(--hair);padding-bottom:10px}.vit .row{flex-wrap:nowrap}.pips{letter-spacing:2px;color:var(--gold);font-size:14px}
+.tally{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:14px;color:var(--soft);border-block:1px solid var(--hair);padding:10px 0}.tally b{display:block;font-size:24px;font-weight:400;color:var(--ink)}
+.bigface{display:block;width:150px;height:150px;margin:0 auto;border-radius:50%;object-fit:cover;object-position:50% 25%;border:2px solid var(--gold);background:#2b2632}.bigface.lost{border-color:var(--foe)}
+@media(min-width:900px){body.charting #app{margin:0 34px 0 auto;max-width:420px}body.charting #panel.paper{border-bottom:2px solid #17141b;border-radius:18px;margin-bottom:34px}}
+@media(prefers-reduced-motion:reduce){#chart,.stop.open::after{animation:none}}
+/* what goes on in the world */
+.mk.world svg{color:#ffb38a}.mk.quest>svg{left:-18px;top:-9px;width:36px;height:36px;color:#ff8f6a}.mk.world.open svg,.mk.world.sel svg{color:#ffe08a}.mk i{position:absolute;left:8px;top:-34px;width:30px;height:30px}.mk i svg{left:0;top:0;width:30px;height:30px;color:#9fe8ff;fill:#17141bcc}.mk.sel i svg{scale:1}.mk b{position:absolute;top:26px;left:0;translate:-50% 0;white-space:nowrap;font-size:14px;font-weight:500;line-height:1;text-shadow:0 0 3px #17141b,0 0 3px #17141b,0 1px 6px #17141b}.mk.was b,.mk.here b,.mk.was i,.mk.here i{display:none}
+.gossip{display:flex;gap:10px;align-items:flex-start;line-height:1.35}.gossip svg{width:24px;height:24px;flex:none;color:var(--mint)}
+.world:not(.mk):not(.stop){display:flex;gap:14px;align-items:center}.world>svg{width:44px;height:44px;flex:none;color:var(--gold)}#card .world b{font-size:20px;font-weight:500}
+.rumours li{align-items:flex-start}.rumours svg{color:var(--mint)}.rumours .false svg,.rumours .past svg,.rumours .cold svg{opacity:.4}
+.row.four{gap:8px}.row.four .btn:not(.go){padding-inline:12px}
