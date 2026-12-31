@@ -345,7 +345,9 @@
   function loop(now) { requestAnimationFrame(loop); if (held) return; const dt = Math.min(.05, (now - last) / 1000); odd++; const still = !tw.size && !vfx.busy && !pts.size && !view.spin && Math.abs(goal.az - view.az) + Math.abs(goal.x - view.x) + Math.abs(goal.zoom - view.zoom) < .002; if (still && odd % 2) return; const gap = now - last; last = now; step(dt);
     // On a slow machine the smooth picture gives up some sharpness.
     if (!still && gap < 400) { slow += (gap - slow) * .05; if (slow > 34 && !pixel && R.getPixelRatio() > .75) { R.setPixelRatio(Math.max(.75, R.getPixelRatio() - .5)); slow = 16; size(); } } }
-  function step(dt) { tick(dt); draw(); for (let i = pops.length; i--;) { const e = pops[i]; e.t -= dt; if (e.t <= 0) { e.d.remove(); pops.splice(i, 1); } else { const p = proj(e.p); e.d.style.transform = `translate(${p.x | 0}px,${p.y | 0}px)`; } } }
+  // Cloth follows whoever wears it, and the wind. For the eye only: nothing in the rules knows of it.
+  const blow = [0, 0, 0]; function sway(dt) { if (CLOTH.calm) return; const w = CARDS.shared.uWind.value; for (const e of minis.values()) if (!e.gone && e.m.visible) { const p = e.m.position; blow[0] = w.x; blow[1] = w.y; blow[2] = e.u.hp > 0 ? w.z * CARDS.gust(p.x, p.z) : 0; CLOTH.step(e.m, dt, blow); } }
+  function step(dt) { tick(dt); sway(dt); draw(); for (let i = pops.length; i--;) { const e = pops[i]; e.t -= dt; if (e.t <= 0) { e.d.remove(); pops.splice(i, 1); } else { const p = proj(e.p); e.d.style.transform = `translate(${p.x | 0}px,${p.y | 0}px)`; } } }
 
   window.STAGE = {
     tickOnly: tick, guard,

@@ -43,14 +43,18 @@
     uniform sampler2D uSight;uniform vec4 uSeen;
     vec3 dusk(vec3 c,vec3 w){if(uSeen.w<.5)return c;vec4 s=texture2D(uSight,w.xz*uSeen.xy+.5);float v=mix(s.r,s.g,uSeen.z),b=mix(s.b,s.a,uSeen.z);vec3 d=mix(c,vec3(dot(c,vec3(.3,.55,.15))),.6)*vec3(.3,.36,.5);return mix(d*mix(.2,1.,b),c,v);}
     vec3 haze(vec3 c,vec3 w){c=dusk(c,w);float o=length(max(abs(w.xz)-uEdge.xy,0.)),n=texture2D(uStroke,w.xz*.03+uTime*.003).r-.5;float f=smoothstep(.2,uEdge.z,o+n*3.*smoothstep(0.,2.,o));hz=f;return f<.001?c:mix(c,skyAt(gl_FragCoord.xy/uRes),f);}`;
+  // Cloth that hangs on a figure (cloth.js): aC says where on its sheet a corner sits (column, row) and whether it is an outer or an inner face. uCloth holds how far each point of the sheet is from its rest, and below that how it has turned.
+  const still = Object.assign(new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType), { needsUpdate: true }), CLOTH = `attribute vec3 aC;uniform sampler2D uCloth;
+    vec3 weave(vec2 p,int o){ivec2 c=ivec2(floor(p));vec2 f=p-vec2(c);c.y+=o;return mix(mix(texelFetch(uCloth,c,0).xyz,texelFetch(uCloth,c+ivec2(1,0),0).xyz,f.x),mix(texelFetch(uCloth,c+ivec2(0,1),0).xyz,texelFetch(uCloth,c+ivec2(1,1),0).xyz,f.x),f.y);}
+    void hang(inout vec3 p,inout vec3 n){if(aC.z==0.||textureSize(uCloth,0).x<2)return;p+=weave(aC.xy,0);n=normalize(n+aC.z*weave(aC.xy,16));}`;
   // o: scale (size of strokes), amp (their strength), moss (colour on upward faces), bump; relief: strength of the materials' height and normal maps (see relief.js), for meshes that carry aQ and aM; tile: above 1 makes their pattern finer
   function paint(o = {}) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? .92, metalness: 0, side: o.side ?? THREE.FrontSide, flatShading: !!o.flat }); if (o.color) m.color.set(o.color);
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, air, { uS: { value: o.scale ?? .55 }, uAmp: { value: o.amp ?? .55 }, uMoss: { value: new THREE.Color(o.moss || '#000') }, uMossK: { value: o.moss ? o.mossK ?? 1 : 0 }, uBump: { value: o.bump ?? .5 } }); const rel = o.relief; if (rel) Object.assign(s.uniforms, { uRel: { value: RELIEF.tex() }, uKind: { value: RELIEF.P }, uRelief: { value: rel }, uTile: { value: o.tile || 1 } });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vO;varying vec3 vN;uniform float uTime;' + (rel ? RELIEF.VERT : ''))
-        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvN=normal;' + (rel ? 'vQ=normalize(aQ);vM=aM;' : ''))
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;' + (o.sway ? 'float sw=pow(clamp((' + o.sway + '-position.y)/' + o.sway + ',0.,1.),1.3);transformed.z+=sw*(.05*sin(uTime*1.3+position.x*5.)+.03*sin(uTime*2.1+position.y*4.));' : ''))
+      Object.assign(s.uniforms, air, { uS: { value: o.scale ?? .55 }, uAmp: { value: o.amp ?? .55 }, uMoss: { value: new THREE.Color(o.moss || '#000') }, uMossK: { value: o.moss ? o.mossK ?? 1 : 0 }, uBump: { value: o.bump ?? .5 } }); const rel = o.relief; if (rel) Object.assign(s.uniforms, { uCloth: o.cloth || { value: still }, uRel: { value: RELIEF.tex() }, uKind: { value: RELIEF.P }, uRelief: { value: rel }, uTile: { value: o.tile || 1 } });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vO;varying vec3 vN;uniform float uTime;' + (rel ? RELIEF.VERT + CLOTH : ''))
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvN=normal;' + (rel ? 'vQ=normalize(aQ);vM=aM;vec3 cP=position;hang(cP,objectNormal);' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;' + (rel ? 'transformed=cP;' : '') + (o.sway ? 'float sw=pow(clamp((' + o.sway + '-position.y)/' + o.sway + ',0.,1.),1.3);transformed.z+=sw*(.05*sin(uTime*1.3+position.x*5.)+.03*sin(uTime*2.1+position.y*4.));' : ''))
         .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wP=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwP=instanceMatrix*wP;\n#endif\nvW=(modelMatrix*wP).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;uniform float uS,uAmp,uMossK,uBump;uniform vec3 uMoss;' + (rel ? RELIEF.FRAG + 'uniform mat3 normalMatrix;' : '') + FOG + `
         float str(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return texture2D(uStroke,p.zy*uS).r*w.x+texture2D(uStroke,p.xz*uS).r*w.y+texture2D(uStroke,p.xy*uS).r*w.z;}`)
@@ -111,5 +115,5 @@
     const s = new THREE.Scene(), cam = new THREE.Camera(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); q.frustumCulled = false; s.add(q);
     return { rt, tones, size(w, h) { rt.setSize(max(1, floor(w)), max(1, floor(h))); m.uniforms.px.value.set(1 / rt.width, 1 / rt.height); }, draw(R, scene, view, keep) { R.setRenderTarget(rt); if (clear) R.setClearColor(0, 0); R.clear(); R.render(scene, view); R.setRenderTarget(null); if (!keep) R.clear(); R.render(s, cam); }, end() { rt.dispose(); m.dispose(); q.geometry.dispose(); } };
   }
-  window.CLAY = { easel, GRADE, tone, solid, blockGeo, postGeo, lumpGeo, strokes, SKY, add, sub, lerp, dot, len, unit, cross, frame, plank, block, boulder, make, paint, air, FOG, thumbs };
+  window.CLAY = { easel, GRADE, tone, solid, blockGeo, postGeo, lumpGeo, strokes, SKY, add, sub, lerp, dot, len, unit, cross, frame, plank, block, boulder, make, paint, air, still, CLOTH, FOG, thumbs };
 })();
