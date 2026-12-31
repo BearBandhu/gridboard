@@ -133,8 +133,9 @@
   function plan(J, b) { const P = J.plans = J.plans || {}, id = BOARDS[b].id; if (P[id] == null) P[id] = root.DATA.draw(b); root.DATA.use(b, P[id]); return P[id]; }
   const watchful = b => root.STEALTH ? root.STEALTH.wary(DATA.ROAD.indexOf(b) < 4 ? 'fight' : 'hard', BOARDS[b].id + (BOARDS[b].plan || 0)) : undefined;
   function muster(J, b) { plan(J, b); const k = waiting(J, b), L = lv(J); return { party: J.party.map(x => sheet(J, x)), recruit: k ? build(k, L) : null, pots: J.pots, chest: !J.chests.includes(BOARDS[b].id), power: J.party.length * L, wary: watchful(b), ...boons(J, b === next(J)) }; }
-  const owned = J => [...J.bag, ...Object.values(J.heroes).flatMap(h => Object.values(h.gear))].filter(Boolean);
-  function offers(J, tier) { const own = owned(J), who = Object.keys(J.heroes), P = Object.keys(ITEMS).filter(i => ITEMS[i].tier && ITEMS[i].tier <= tier && ITEMS[i].tier >= tier - 1 && !own.includes(i) && who.some(k => can(k, i) && W0.suits(k, J.heroes[k], i))), out = []; while (P.length && out.length < 3) { const w = P.map(i => ITEMS[i].tier === tier ? 2 : 1); let r = Math.random() * w.reduce((a, c) => a + c, 0), j = 0; while ((r -= w[j]) > 0) j++; out.push(P.splice(j, 1)[0]); } return out; }
+  const as = (J, k, f) => root.SHARES ? root.SHARES.as(J, k, f) : f();
+  const owned = J => [...as(J, '*', () => J.bag), ...Object.values(J.heroes).flatMap(h => Object.values(h.gear))].filter(Boolean);
+  function offers(J, tier, one, not = []) { const own = [...owned(J), ...not], who = one ? [one] : Object.keys(J.heroes), P = Object.keys(ITEMS).filter(i => ITEMS[i].tier && ITEMS[i].tier <= tier && ITEMS[i].tier >= tier - 1 && !own.includes(i) && who.some(k => can(k, i) && W0.suits(k, J.heroes[k], i))), out = []; while (P.length && out.length < 3) { const w = P.map(i => ITEMS[i].tier === tier ? 2 : 1); let r = Math.random() * w.reduce((a, c) => a + c, 0), j = 0; while ((r -= w[j]) > 0) j++; out.push(P.splice(j, 1)[0]); } return out; }
   // Applies a won battle and says what changed. A lost battle changes nothing.
   function settle(J, S) {
     const B = BOARDS[S.bi], first = !J.won.includes(B.id), was = lv(J), xp = first ? B.xp : Math.round(B.xp / 4), gold = first ? B.gold : Math.round(B.gold / 4), R = { first, xp, gold, was, chest: null, joined: null, missed: null }; J.plans = { ...J.plans, [B.id]: root.DATA.draw(S.bi, S.plan) }; J.next = first ? {} : { ...J.next, sore: [], bless: 0 };
@@ -143,7 +144,7 @@
     if (S.q) { const u = S.units[S.q.u]; if (S.q.state === 'done') { J.heroes[u.kind] = fresh1(u.kind, made(J, u.kind)); if (J.party.length < 4) J.party.push(u.kind); R.joined = u.kind; } else R.missed = u.kind; }
     R.now = lv(J); J.pots = Math.max(J.pots, J.party.length + (J.party.length < 2 ? 1 : 0)); if (first) { J.won.push(B.id); J.pick = offers(J, B.tier); if (!J.pick.length) J.pick = null; } J.t = Date.now(); return R;
   }
-  const equip = (J, k, slot, id) => W0.equip(J, k, slot, id, can), learn1 = (J, k, id, L) => { choose(J.heroes[k], id, L); if (id === 'style') W0.train(J, k, L[0], can); };
+  const equip = (J, k, slot, id) => as(J, k, () => W0.equip(J, k, slot, id, can)), learn1 = (J, k, id, L) => { choose(J.heroes[k], id, L); if (id === 'style') as(J, k, () => W0.train(J, k, L[0], can)); };
   const POTION = 50;
   function shop(J) { const t = J.won.length >= 7 ? 3 : J.won.length >= 4 ? 2 : 1, who = Object.keys(J.heroes); return Object.keys(ITEMS).filter(i => ITEMS[i].tier <= t && !ITEMS[i].own && who.some(k => can(k, i) && W0.suits(k, J.heroes[k], i))).sort((a, b) => ITEMS[a].cost - ITEMS[b].cost); }
   const buy = (J, id) => { const c = id === 'potion' ? POTION : ITEMS[id].cost; if (J.gold < c) return false; J.gold -= c; if (id === 'potion') J.pots++; else J.bag.push(id); return true; };

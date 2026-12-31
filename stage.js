@@ -42,13 +42,13 @@
     for (let f = 0; f < 20; f++) { const cx = (f % 5 + .5) * cs, cy = ((f / 5 | 0) + .5) * cs, r = cs * .5; x.strokeStyle = '#e8576a'; x.lineWidth = 7; x.beginPath(); for (let i = 0; i < 3; i++) { const a = Math.PI / 2 + i * 2.0944, X = cx + Math.cos(a) * r, Y = cy - Math.sin(a) * r; uv.setXY(f * 3 + i, X / S, 1 - Y / S); i ? x.lineTo(X, Y) : x.moveTo(X, Y); } x.closePath(); x.stroke(); x.font = `600 ${cs * .4}px Jost,sans-serif`; x.fillText(num[f] + (num[f] === 6 || num[f] === 9 ? '.' : ''), cx, cy + cs * .03);
       const up = new T.Vector3().fromBufferAttribute(p, f * 3).sub(mid[f].clone().multiplyScalar(.795)).normalize(), rt = up.clone().cross(mid[f]).normalize(); FACE[num[f]] = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(rt, up, mid[f])).invert(); }
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; g.computeVertexNormals(); const mat = new T.MeshStandardMaterial({ map: t, flatShading: true, roughness: .28, metalness: .05 });
-    for (let i = 0; i < 2; i++) { const m = new T.Mesh(g, mat.clone()); m.visible = false; dScene.add(m); dice.push(m); }
+    for (let i = 0; i < 3; i++) { const m = new T.Mesh(g, mat.clone()); m.visible = false; dScene.add(m); dice.push(m); }
   }
   async function roll(v, pick) {
     const n = v.length, spin = v.map(() => new T.Vector3(3 + Math.random() * 3, 4 + Math.random() * 4, Math.random() * 3)), q = new T.Quaternion(), e = new T.Euler();
     v.forEach((_, i) => { dice[i].visible = true; dice[i].material.opacity = 1; dice[i].material.color.set('#fff'); });
-    await tween(760, k => v.forEach((x, i) => { const d = dice[i], r = (1 - k) ** 2, X = n > 1 ? (i ? 1.12 : -1.12) : 0; d.position.set(X + (i ? 1 : -1) * r * 2.2, Math.abs(Math.cos(k * 9)) * r * 1.6 - r * 3.4 * (k < .12 ? 1 - k / .12 : 0), 0); e.set(spin[i].x * r * 2, spin[i].y * r * 2, spin[i].z * r * 2); d.quaternion.setFromEuler(e).multiply(FACE[x]); d.scale.setScalar(n > 1 ? .92 : 1.08); }), k => k);
-    if (n > 1 && v[0] !== v[1]) { const lose = v[0] === pick ? 1 : 0; dice[lose].material.color.set('#6b4a55'); tween(160, k => dice[lose].scale.setScalar(.92 - .2 * k)); }
+    await tween(760, k => v.forEach((x, i) => { const d = dice[i], r = (1 - k) ** 2, X = n > 2 ? (i - 1) * 2.1 : n > 1 ? (i ? 1.12 : -1.12) : 0; d.position.set(X + (i ? 1 : -1) * r * 2.2, Math.abs(Math.cos(k * 9)) * r * 1.6 - r * 3.4 * (k < .12 ? 1 - k / .12 : 0), 0); e.set(spin[i].x * r * 2, spin[i].y * r * 2, spin[i].z * r * 2); d.quaternion.setFromEuler(e).multiply(FACE[x]); d.scale.setScalar(n > 1 ? .92 : 1.08); }), k => k);
+    for (let i = 0; i < n; i++) if (v[i] !== pick) { dice[i].material.color.set('#6b4a55'); tween(160, k => dice[i].scale.setScalar(.92 - .2 * k)); }
   }
   const clearDice = () => dice.forEach(d => { d.visible = false; });
 
@@ -310,6 +310,7 @@
     async spawn(u) { add(u); const e = minis.get(u.id), y = e.m.position.y; e.m.position.y = y - 2; frame([u.tile]); SFX.play('boom'); spark(board.pos(u.tile), '#cfe8ea', 34, { v: 1.6, up: 2.6, r: .7, s: .4 }); await tween(480, k => { e.m.position.y = y - 2 * (1 - k); }); UI.refresh(); await wait(200); },
     async hex(u, t) { await flush(); await turnTo(minis.get(u.id).m, minis.get(t.id).m.position); gather(u, 'curse', 1.8); await wait(300); mood = null; pend = async () => { const p = letGo(u); SFX.play('magic'); await vfx.shoot('curse', p, chestOf(t), { arc: 1.4, ms: 420 }); mood = { kind: 'curse', good: false, till: clock.t + 6 }; }; },
     async turn(u) { active = u.hp > 0 ? u.id : null; for (const e of minis.values()) if (!e.gone) mark(e.u); focus(u.tile, 1.12); UI.turn(u); await wait(u.side === 'foe' ? 420 : 200); },
+    toss: roll, clearDice, // several players against each other (rogue/online.js)
     async roll(r) { if (r.vs === 'AC') fx.last = r.u; await UI.roll(r, roll, wait); clearDice(); if (r.vs === 'AC') nat = r.crit ? { a: r.u.id, tone: r.u.side === 'foe' ? 'blood' : 'gold' } : null; },
     async guard(L, a, w) { if (guard.mode !== 'off') await blaze(a); return guard.run(L, a, w); }, log(t) { UI.log(t); }, ask: (...a) => UI.ask(...a)
   };

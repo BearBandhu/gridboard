@@ -26,7 +26,7 @@
   const W0 = () => root.WORLD, big = J => { const b = BIG.find(b => b.id === J.run.big); return W0() ? W0().boss(J, b) : b; };
 
   // ---------- the map ----------
-  // Rows 0 to 9 are stops and row 10 is the lair. About six paths wander up from the bottom and share stops where they meet.
+  // Rows 0 to 9 are stops and row 10 is the lair. Four paths start at the bottom, and from every stop there are at least two ways on.
   const ROWS = 10, COLS = 6, NAMES = {
     fight: { track: ['Crow lane', 'The hanging oaks', 'Charcoal path', 'Widow\'s wood'], ford: ['Stony ford', 'The washing place', 'Cold crossing', 'Miller\'s shallows'], camp: ['An abandoned camp', 'The burnt wagons', 'Old picket line'], hill: ['Gallows hill', 'The sheep walk', 'Wind gap', 'Beacon rise'] },
     hard: { hollow: 'Goblin Hollow', crypt: 'The Sunken Crypt', pass: 'Frostfang Pass', marsh: 'The Drowned Marsh', forge: 'The Ember Forge', roost: 'The Red Roost', market: 'Lanternford square', warrens: 'The Iron Warrens', castle: 'Blackmere outworks' },
@@ -34,15 +34,30 @@
     town: ['Pennywick', 'Saltmarrow', 'Three Chimneys', 'Upper Nettle', 'Lower Nettle', 'Cobb\'s End', 'Marlstone'], camp: ['A dry hollow', 'Under the big rock', 'The shepherd\'s hut', 'A ring of old stones', 'The lee of the wall'], event: ['Something on the road']
   };
   function chart(B) {
-    const at = {}, id = (r, c) => r * COLS + c, starts = mix([...Array(COLS).keys()]).slice(0, COLS - 2); while (starts.length < COLS) starts.push(rnd(starts)); const cross = (r, c, d) => at[id(r, c + d)] && at[id(r, c + d)].to.includes(id(r + 1, c));
-    for (const s of starts) { let c = s; for (let r = 0; r < ROWS; r++) { const n = at[id(r, c)] ||= { id: id(r, c), r, c, to: [] }; if (r === ROWS - 1) break; const L = mix([-1, 0, 0, 1]).filter(d => c + d >= 0 && c + d < COLS && !(d && cross(r, c, d))), d = L[0] ?? 0; if (!n.to.includes(id(r + 1, c + d))) n.to.push(id(r + 1, c + d)); c += d; } }
+    const at = {}, id = (r, c) => r * COLS + c, stop = (r, c) => at[id(r, c)] ||= { id: id(r, c), r, c, to: [] };
+    // Every stop leads on to two or three others, never more than a lane away. With two ways from everywhere some paths must cross (a row would otherwise need one stop more than the row before),
+    // so neighbours may swap lanes, as seldom as it can be done and at most twice in a row of stops.
+    let now = mix([...Array(COLS).keys()]).slice(0, COLS - 2).sort((a, b) => a - b); for (const c of now) stop(0, c);
+    for (let r = 0; r < ROWS - 1; r++) {
+      const all = []; (function lay(i, L, w, x) {
+        if (i === now.length) { const n = new Set(L.flat()).size; if (n > 2 && n < COLS) all.push([L, w * (n === 4 ? 1 : n < 4 ? .3 : .008)]); return; }
+        const c = now[i], last = L[i - 1], over = last && now[i - 1] === c - 1 && last.includes(c);
+        for (const [D, v] of [[[-1, 0], 1], [[0, 1], 1], [[-1, 1], .8], [[-1, 0, 1], 1.6]]) if (c + D[0] >= 0 && c + D[D.length - 1] < COLS && !(over && D[0] < 0 && x > 1)) lay(i + 1, [...L, D.map(d => c + d)], w * v * (over && D[0] < 0 ? .12 : 1), x + (over && D[0] < 0));
+      })(0, [], 1, 0);
+      let x = Math.random() * all.reduce((t, a) => t + a[1], 0); const [L] = all.find(a => (x -= a[1]) < 0) || all[0];
+      now.forEach((c, i) => { stop(r, c).to = L[i].map(k => stop(r + 1, k).id); }); now = [...new Set(L.flat())].sort((a, b) => a - b);
+    }
     const N = Object.values(at).sort((a, b) => a.id - b.id), row = r => N.filter(n => n.r === r), from = n => N.filter(m => m.to.includes(n.id)), STOP = ['camp', 'shop', 'town'];
     for (const n of N) if (n.r === 0) n.t = 'fight'; else if (n.r === ROWS - 1) n.t = 'camp';
+    // What else can be picked where this stop can be picked: a choice between two of the same is hardly one.
+    const beside = n => from(n).flatMap(m => m.to).filter(i => i !== n.id).map(i => at[i].t);
+    // The last night: always a camp within reach, and a town beside it where there is room for one.
+    for (const n of mix(row(ROWS - 1))) if (from(n).every(m => m.to.every(i => i === n.id || at[i].t === 'camp'))) n.t = 'town';
     // Something for everyone halfway up: every path can shop or rest on row 4. Then the big places, then the rest by lot.
     const fits = (n, t) => !(STOP.includes(t) && (from(n).some(m => STOP.includes(m.t)) || N.some(m => n.to.includes(m.id) && STOP.includes(m.t)))) && !(['raid', 'hard'].includes(t) && n.r < 3) && !(t === 'raid' && from(n).some(m => m.t === 'raid')) && !(t === 'event' && from(n).some(m => m.t === 'event'));
     mix(row(4)).forEach((n, i) => { n.t = i === 0 ? 'town' : i === 1 ? 'shop' : rnd(['town', 'shop', 'camp']); });
     { const L = mix(row(7)); L.forEach((n, i) => { n.t = i === 0 ? 'raid' : i === 1 ? 'hard' : rnd(['raid', 'hard', 'fight']); }); } { const L = mix(N.filter(n => n.r === 3 || n.r === 5)); L.slice(0, 2).forEach((n, i) => { n.t = i ? 'raid' : rnd(['raid', 'hard']); }); }
-    for (const n of N) if (!n.t) { const bag = n.r < 3 ? ['fight', 'fight', 'event', 'event', 'shop'] : ['fight', 'fight', 'fight', 'event', 'event', 'shop', 'camp', 'town', 'hard', ...(B.deep ? ['raid', 'hard', 'hard'] : [])], ok = bag.filter(t => fits(n, t)); n.t = rnd(ok.length ? ok : ['fight']); }
+    for (const n of N) if (!n.t) { const bag = n.r < 3 ? ['fight', 'fight', 'event', 'event', 'shop'] : ['fight', 'fight', 'fight', 'event', 'event', 'shop', 'camp', 'town', 'hard', ...(B.deep ? ['raid', 'hard', 'hard'] : [])], ok = bag.filter(t => fits(n, t)), new1 = ok.filter(t => !beside(n).includes(t)); n.t = rnd(new1.length ? new1 : ok.length ? ok : ['fight']); }
     const used = {}, name = (k, L) => { const u = used[k] ||= [], f = L.filter(x => !u.includes(x)), v = rnd(f.length ? f : L); u.push(v); return v; }, other = Object.keys(HOSTS).filter(h => !B.hosts.includes(h) && !HOSTS[h].world);
     const nm = (n, k) => (B.names && n.r > 3 ? B.names : NAMES)[k];
     for (const n of N) {
@@ -66,14 +81,15 @@
     const st = J.run.st; for (const k of J.party) { const D = Q.sheet(J, k), s = st[k] ||= { hp: D.hp, max: D.hp, slots: D.slots ? [...D.slots] : null, full: D.slots ? [...D.slots] : null }; if (s.max !== D.hp) { s.hp = clamp(s.hp + D.hp - s.max, 1, D.hp); s.max = D.hp; } if (D.slots) { const F = s.full || []; s.slots = D.slots.map((n, i) => clamp((s.slots && s.slots[i] || 0) + n - (F[i] || 0), 0, n)); s.full = [...D.slots]; } } return st;
   }
   const mend = (J, f, who = J.party) => { const st = state(J); for (const k of who) st[k].hp = Math.min(st[k].max, st[k].hp + Math.ceil(st[k].max * f)); }, ache = (J, who, f) => { const st = state(J); for (const k of who) if (st[k]) st[k].hp = Math.max(1, st[k].hp - Math.round(st[k].max * f)); };
-  const slotsBack = (J, f) => { const st = state(J); for (const k of J.party) if (st[k].slots) st[k].slots = st[k].slots.map((n, i) => Math.min(st[k].full[i], n + Math.ceil(st[k].full[i] * f))); }, hurt = J => { const st = state(J); return J.party.some(k => st[k].hp < st[k].max); }, spent = J => { const st = state(J); return J.party.some(k => st[k].slots && st[k].slots.some((n, i) => n < st[k].full[i])); };
+  const slotsBack = (J, f, who = J.party) => { const st = state(J); for (const k of who) if (st[k].slots) st[k].slots = st[k].slots.map((n, i) => Math.min(st[k].full[i], n + Math.ceil(st[k].full[i] * f))); }, hurt = (J, who = J.party) => { const st = state(J); return who.some(k => st[k].hp < st[k].max); }, spent = (J, who = J.party) => { const st = state(J); return who.some(k => st[k].slots && st[k].slots.some((n, i) => n < st[k].full[i])); };
   // A short rest after every won battle: a little health, and the lowest spent spell slot.
   function breath(J) { mend(J, .15); const st = state(J); for (const k of J.party) { const s = st[k], i = s.slots ? s.slots.findIndex((n, i) => n < s.full[i]) : -1; if (i < 0) continue; if (Q.sheet(J, k).pact) s.slots = s.full.slice(); else s.slots[i]++; } }
   // Between battles: a potion, or a healer's spell.
+  const alone = J => J.own ? [root.SHARES.who(J)] : J.party; // whom a bed, a bandage or a night's work is for: at a table everyone sees to their own hero
   function drink(J, k) { const s = state(J)[k]; if (!J.pots || s.hp >= s.max) return 0; J.pots--; const n = die(4) + die(4) + 2, was = s.hp; s.hp = Math.min(s.max, s.hp + n); return s.hp - was; }
   // Who can cast Cure wounds between battles, the cleric first.
-  const healer = J => { const st = state(J); return ['cleric', ...J.party].find(k => J.party.includes(k) && st[k].slots && st[k].slots.some(n => n > 0) && Q.sheet(J, k).acts.some(a => a.id === 'cure')); };
-  function cure(J, k) { const st = state(J), w = healer(J), c = st[w], s = st[k]; if (!c || s.hp >= s.max) return 0; const i = c.slots.findIndex(n => n > 0); if (i < 0) return 0; c.slots[i]--; const m = Q.sheet(J, w).mod; let n = w === 'cleric' ? m.wis + 3 + i : w === 'paladin' ? m.cha : m.wis; for (let q = 0; q <= i; q++) n += die(8); const was = s.hp; s.hp = Math.min(s.max, s.hp + n); return s.hp - was; }
+  const healer = (J, who = J.party) => { const st = state(J); return ['cleric', ...who].find(k => who.includes(k) && st[k].slots && st[k].slots.some(n => n > 0) && Q.sheet(J, k).acts.some(a => a.id === 'cure')); };
+  function cure(J, k, who) { const st = state(J), w = healer(J, who), c = st[w], s = st[k]; if (!c || s.hp >= s.max) return 0; const i = c.slots.findIndex(n => n > 0); if (i < 0) return 0; c.slots[i]--; const m = Q.sheet(J, w).mod; let n = w === 'cleric' ? m.wis + 3 + i : w === 'paladin' ? m.cha : m.wis; for (let q = 0; q <= i; q++) n += die(8); const was = s.hp; s.hp = Math.min(s.max, s.hp + n); return s.hp - was; }
 
   // ---------- how strong foes are ----------
   // Foes grow with the road, not with the party: a party that has gathered levels and gear is ahead of them.
@@ -110,7 +126,7 @@
 
   // ---------- what is won ----------
   const tier = d => d >= 7 ? 3 : d >= 4 ? 2 : 1, PAY = { fight: [.5, 1], hard: [.95, 2.2], raid: [1.35, 2.6], boss: [0, 6] };
-  const free = (J, t, slot) => { const own = Q.owned(J); return Object.keys(ITEMS).filter(i => ITEMS[i].tier <= t && ITEMS[i].tier > 0 && !own.includes(i) && (!slot || slot.includes(ITEMS[i].slot)) && J.party.some(k => can(k, i) && OUTFIT.suits(k, J.heroes[k], i))); }, loot = (J, t) => { const L = free(J, t), top = L.filter(i => ITEMS[i].tier === t); return rnd(top.length && chance(.65) ? top : L) || null; };
+  const free = (J, t, slot, one) => { const own = Q.owned(J); return Object.keys(ITEMS).filter(i => ITEMS[i].tier <= t && ITEMS[i].tier > 0 && !own.includes(i) && (!slot || slot.includes(ITEMS[i].slot)) && (one ? [one] : J.party).some(k => can(k, i) && OUTFIT.suits(k, J.heroes[k], i))); }, loot = (J, t, one) => { const L = free(J, t, null, J.own && one), top = L.filter(i => ITEMS[i].tier === t); return rnd(top.length && chance(.65) ? top : L) || null; };
   // xp is a share of the way from one level to the next at this point on the road. Says how many levels were gained.
   function learn(J, f, d = depth(J)) { const was = Q.lv(J), n = Math.round(gap(Math.min(4, Math.floor(pace(d)))) * f / 5) * 5; J.xp += n; state(J); return { xp: n, was, now: Q.lv(J) }; }
   const purse = (J, f) => Math.round((22 + depth(J) * 13) * f * (.85 + Math.random() * .3) / 5) * 5;
@@ -120,12 +136,13 @@
     J.run.fights++; J.run.sprung += S.sprung || 0; const dead = S.units.filter(u => u.side === 'foe' && u.dead && !u.away); J.run.kills += dead.length; J.next = J.next || {}; if (win) J.run.news = tally(J, S, dead, fell); return fell;
   }
   // A battle at a stop is over. A lost one ends the adventure.
+  const mineOf = (J, k, f) => J.own && J.own[k] ? root.SHARES.as(J, k, f) : f();
   function settle(J, S) {
     const n = node(J), fell = carry(J, S), win = S.over === 'win'; J.next = {}; if (!win) { J.run.over = 'lost'; J.t = Date.now(); return { win, fell }; } const G = { win, fell, chests: [], news: J.run.news || [], t: n.t, was: Q.lv(J) }; delete J.run.news;
-    const P = PAY[n.t]; Object.assign(G, learn(J, P[0])); G.gold = purse(J, P[1]); J.gold += G.gold; for (const b of S.boxes || []) if (b.o) { if (b.gold) J.gold += b.gold; if (b.pot) J.pots += b.pot; if (b.item) J.bag.push(b.item); G.chests.push(b.say); }
+    const P = PAY[n.t]; Object.assign(G, learn(J, P[0])); G.gold = purse(J, P[1]); J.gold += G.gold; for (const b of S.boxes || []) if (b.o) mineOf(J, b.by, () => { if (b.gold) J.gold += b.gold; if (b.pot) J.pots += b.pot; if (b.item) J.bag.push(b.item); G.chests.push(b.say); if (J.own) (G.by ||= {})[b.say] = b.by; });
     if (n.t === 'boss') { J.run.over = 'won'; J.t = Date.now(); return G; }
     if (n.last) { G.last = n.last.kind; if (W0()) W0().fell(J); mend(J, .35); slotsBack(J, .5); } // the lair is still to come
-    if (n.t === 'fight') { if (chance(.3)) { J.pots++; G.found = 'A healing potion'; } else if (chance(.3)) { const i = loot(J, tier(n.r)); if (i) { J.bag.push(i); G.item = i; } } } else { const L = Q.offers(J, tier(n.r)); if (L.length) J.pick = L; else { J.pots += 2; G.found = 'Two healing potions'; } }
+    if (n.t === 'fight') { if (chance(.3)) { J.pots++; G.found = 'A healing potion'; } else if (chance(.3)) { const i = loot(J, tier(n.r)); if (i) { J.bag.push(i); G.item = i; } } } else { const L = J.own ? [] : Q.offers(J, tier(n.r)); if (J.own) root.SHARES.rewards(J, tier(n.r)); else if (L.length) J.pick = L; else { J.pots += 2; G.found = 'Two healing potions'; } }
     breath(J); J.run.now = { ...J.run.now, done: 1 }; G.now = Q.lv(J); if (W0() && n.host && W0().talks(n.host) && chance(S.units.some(u => u.snuck) ? .5 : .25)) G.heard = W0().hear(J, 'foe'); state(J); J.t = Date.now(); return G;
   }
 
@@ -146,8 +163,8 @@
   ];
   const JP = { hunt: [.35, 1.5], deliver: [.2, 1], escort: [.4, 1.6], relic: [.4, 1.2, 1], clean: [.25, 1.2], sprung: [.25, 1] };
   const jobPay = (J, k) => { const [f, g, i] = JP[k], d = depth(J); return { f, gold: Math.round((22 + d * 13) * g / 5) * 5, item: !!i, d }; };
-  function take(J, job) { if (J.run.jobs.filter(j => !j.done && !j.lost).length >= 3) return false; J.run.jobs.push({ ...job, had: 0, from: J.run.at }); job.taken = 1; return true; }
-  function pay(J, j) { j.done = 1; const L = learn(J, j.pay.f, j.pay.d); J.gold += j.pay.gold; let item = null; if (j.pay.item) { item = loot(J, tier(depth(J))); if (item) J.bag.push(item); } return `${j.t}: done. ${L.xp ? L.xp + ' XP and ' : ''}${j.pay.gold} gold${item ? ', and ' + ITEMS[item].n : ''}.`; }
+  function take(J, job) { const by = J.own ? root.SHARES.who(J) : undefined; if (job.taken || J.run.jobs.filter(j => !j.done && !j.lost && j.by === by).length >= 3) return false; J.run.jobs.push({ ...job, had: 0, from: J.run.at, ...(by ? { by } : {}) }); job.taken = by || 1; return true; }
+  function pay(J, j) { j.done = 1; const L = learn(J, j.pay.f, j.pay.d); let item = null; mineOf(J, j.by, () => { J.gold += j.pay.gold; if (j.pay.item) { item = loot(J, tier(depth(J)), j.by); if (item) J.bag.push(item); } }); return `${j.t}: done${J.own && J.own[j.by] ? ' by ' + (Q.made(J, j.by) || {}).name : ''}. ${L.xp ? L.xp + ' XP and ' : ''}${j.pay.gold} gold${item ? ', and ' + ITEMS[item].n : ''}.`; }
   function tally(J, S, dead, fell) {
     const out = [], t = J.run.now && node(J).t; for (const j of J.run.jobs) { if (j.done || j.lost) continue; if (j.k === 'hunt') { j.had = Math.min(j.n, j.had + dead.filter(u => !j.kinds || j.kinds.includes(u.kind)).length); if (j.had >= j.n) out.push(pay(J, j)); } if (j.k === 'clean' && !fell.length) out.push(pay(J, j)); if (j.k === 'sprung' && S.sprung) out.push(pay(J, j)); if (j.k === 'relic' && t === 'raid') out.push(pay(J, j)); if (j.k === 'escort') { const u = S.units.find(u => u.npc && u.name === j.name); if (u && !u.dead) out.push(pay(J, j)); else if (u) { j.lost = 1; out.push(`${j.t}: ${j.name} did not make it.`); } } } return out;
   }
@@ -169,21 +186,21 @@
   const styles = (J, slots, n = 2) => { const own = Q.owned(J); return mix(Object.keys(ITEMS).filter(i => ITEMS[i].style && !own.includes(i) && (!slots || slots.includes(ITEMS[i].slot)) && J.party.some(k => can(k, i)))).slice(0, n); };
   // Things that are not for wearing. go: what they do.
   const HELP = {
-    bed: { n: 'Beds for the night', d: 'Everyone wakes with full health and all spell slots.', c: J => (12 + 8 * Q.lv(J)) * J.party.length, off: J => !hurt(J) && !spent(J) && 'Everyone is rested', go: J => { mend(J, 1); slotsBack(J, 1); } },
-    dress: { n: 'Dress your wounds', d: 'Everyone recovers half their health.', c: J => (5 + 5 * Q.lv(J)) * J.party.length, off: J => !hurt(J) && 'Nobody is hurt', go: J => mend(J, .5) },
+    bed: { n: 'Beds for the night', d: 'Everyone wakes with full health and all spell slots.', own: 'You wake with full health and all your spell slots.', c: J => (12 + 8 * Q.lv(J)) * alone(J).length, off: J => !hurt(J, alone(J)) && !spent(J, alone(J)) && (J.own ? 'You are rested' : 'Everyone is rested'), go: J => { mend(J, 1, alone(J)); slotsBack(J, 1, alone(J)); } },
+    dress: { n: 'Dress your wounds', d: 'Everyone recovers half their health.', own: 'You recover half your health.', c: J => (5 + 5 * Q.lv(J)) * alone(J).length, off: J => !hurt(J, alone(J)) && (J.own ? 'You are not hurt' : 'Nobody is hurt'), go: J => mend(J, .5, alone(J)) },
     bless: { n: 'A blessing', d: 'In the next battle, +1d4 to every attack and save.', c: J => 25 + 10 * Q.lv(J), off: J => J.next.bless && 'Already blessed', go: J => { J.next.bless = 1; } },
     sword: { n: 'Hire a sword', d: 'Somebody large fights beside you in the next battle.', c: J => 40 + 25 * Q.lv(J), off: J => J.next.ally && 'Someone is with you already', go: J => { J.next.ally = { kind: Q.lv(J) > 3 ? 'knight' : Q.lv(J) > 1 ? 'thug' : 'guard', name: rnd(['Dunstan', 'Big Ansel', 'Wren', 'Corporal Hob']) }; } },
     word: { n: 'Buy a round and listen', d: 'You learn where the watch stands. Foes in the next battle have not noticed you.', c: J => 20 + 8 * Q.lv(J), off: J => J.next.calm && 'You know enough', go: J => { J.next.calm = 1; } }
   };
   const FIRE = {
-    rest: { n: 'Sleep till morning', d: 'Everyone recovers all health and all spell slots.', go: J => { mend(J, 1); slotsBack(J, 1); return 'Nobody snores more than usual. Everyone is whole again.'; } },
-    train: { n: 'Train by the fire', d: 'A good step towards the next level. Half your health and slots back.', off: J => Q.lv(J) >= MAX && 'You have learned what there is to learn', go: J => { mend(J, .5); slotsBack(J, .5); const L = learn(J, .4); return `You go over the last fight, slowly, with sticks. ${L.xp} XP${L.now > L.was ? `, and level ${L.now}` : ''}.`; } },
-    scout: { n: 'Scout ahead', d: 'Foes in the next battle will not have noticed you. Half your health and slots back.', off: J => J.next.calm && 'You have done so', go: J => { mend(J, .5); slotsBack(J, .5); J.next.calm = 1; return 'You lie in wet grass for three hours and come back knowing where every one of them sleeps.'; } },
-    brew: { n: 'Gather and brew', d: 'Two healing potions. Half your health and slots back.', go: J => { mend(J, .5); slotsBack(J, .5); J.pots += 2; return 'It smells of boiled socks, which is how you know that it worked. Two healing potions.'; } }
+    rest: { n: 'Sleep till morning', d: 'Everyone recovers all health and all spell slots.', own: 'You recover all your health and all your spell slots.', go: J => { mend(J, 1, alone(J)); slotsBack(J, 1, alone(J)); return J.own ? 'Nobody snores more than usual. You are whole again.' : 'Nobody snores more than usual. Everyone is whole again.'; } },
+    train: { n: 'Train by the fire', d: 'A good step towards the next level. Half your health and slots back.', own: 'A step towards the next level for the whole party. Half your health and slots back.', off: J => Q.lv(J) >= MAX && 'You have learned what there is to learn', go: J => { mend(J, .5, alone(J)); slotsBack(J, .5, alone(J)); const L = learn(J, J.own ? .4 / J.party.length : .4); return `You go over the last fight, slowly, with sticks. ${L.xp} XP${L.now > L.was ? `, and level ${L.now}` : ''}.`; } },
+    scout: { n: 'Scout ahead', d: 'Foes in the next battle will not have noticed you. Half your health and slots back.', off: J => J.next.calm && (J.own ? 'It has been done' : 'You have done so'), go: J => { mend(J, .5, alone(J)); slotsBack(J, .5, alone(J)); J.next.calm = 1; return 'You lie in wet grass for three hours and come back knowing where every one of them sleeps.'; } },
+    brew: { n: 'Gather and brew', d: 'Two healing potions. Half your health and slots back.', own: 'A healing potion for you. Half your health and slots back.', go: J => { mend(J, .5, alone(J)); slotsBack(J, .5, alone(J)); J.pots += J.own ? 1 : 2; return `It smells of boiled socks, which is how you know that it worked. ${J.own ? 'One healing potion' : 'Two healing potions'}.`; } }
   };
   function stock(J, n) {
     if (n.t === 'shop') { const T = TRADE[n.who]; return { shops: [{ id: n.who, n: T.n, kind: T.kind, say: T.say, items: [...goods(J, T.slots, T.slots ? 4 : 5, n.r), ...styles(J, T.slots)], pots: 3, help: n.who === 'pedlar' ? ['word'] : [] }] }; }
-    const ids = ['inn', ...mix(['smith', 'curios', 'apothecary', 'shrine']).slice(0, 3)], had = J.run.jobs.map(j => j.t), jobs = mix(JOBS.filter(j => !had.includes(j.t) && !(j.k === 'relic' && n.r > 6) && !(j.k === 'escort' && J.run.jobs.some(x => x.k === 'escort' && !x.done && !x.lost)))), folk = []; for (const j of jobs) if (folk.length < 2 && !folk.some(f => f.k === j.k || f.who === j.who) && !ids.some(i => SHOPS[i].kind === j.who)) folk.push({ ...j, pay: jobPay(J, j.k) });
+    const ids = ['inn', ...mix(['smith', 'curios', 'apothecary', 'shrine']).slice(0, 3)], had = J.run.jobs.map(j => j.t), jobs = mix(JOBS.filter(j => !had.includes(j.t) && !(j.k === 'relic' && n.r > 6) && !(j.k === 'escort' && J.run.jobs.some(x => x.k === 'escort' && !x.done && !x.lost)))), folk = []; for (const j of jobs) if (folk.length < (J.own ? J.party.length : 2) && !folk.some(f => f.k === j.k || f.who === j.who) && !ids.some(i => SHOPS[i].kind === j.who)) folk.push({ ...j, pay: jobPay(J, j.k) });
     return { folk, shops: ids.map(i => ({ id: i, n: SHOPS[i].n, kind: SHOPS[i].kind, say: SHOPS[i].say, items: SHOPS[i].slots.length ? [...goods(J, SHOPS[i].slots, 4, n.r), ...styles(J, SHOPS[i].slots, 3)] : [], pots: i === 'apothecary' ? 5 : 0, help: { inn: ['bed', 'word'], apothecary: ['dress'], shrine: ['bless'], smith: ['sword'], curios: [] }[i] })) };
   }
   function buy(J, shop, i) { if (i === 'potion') { if (!shop.pots || J.gold < POT) return false; shop.pots--; J.gold -= POT; J.pots++; return true; } if (HELP[i]) { const H = HELP[i], c = H.c(J); if (J.gold < c || H.off(J)) return false; J.gold -= c; H.go(J); return true; } const k = shop.items.indexOf(i); if (k < 0 || J.gold < ITEMS[i].cost) return false; J.gold -= ITEMS[i].cost; shop.items.splice(k, 1); J.bag.push(i); state(J); return true; }
@@ -200,7 +217,7 @@
   const leave = J => { const w = J.run.now, n = node(J); if (w && w.then && !w.done) { J.run.now = { t: w.then, news: [] }; J.t = Date.now(); return; } J.run.now = null; if (W0() && n) W0().tick(J); J.t = Date.now(); };
   // On the way to a stop something may come up first. bound: where the party was going.
   const wayside = (J, id) => !!(W0() && open(J).includes(id) && W0().wayside(J, id)), rumour = J => { const w = J.run.now; if (!w || w.word !== 'ask' || !W0()) return null; const r = W0().hear(J, w.t); w.word = r ? r.id : null; J.t = Date.now(); return r; };
-  function camp(J, k) { const w = J.run.now; if (w.did || FIRE[k].off && FIRE[k].off(J)) return false; w.did = k; w.say = FIRE[k].go(J); state(J); return true; }
+  function camp(J, k) { const w = J.run.now, me = J.own && root.SHARES.who(J); if (me ? w.does && w.does[me] : w.did || FIRE[k].off && FIRE[k].off(J)) return false; if (me) { if (FIRE[k].off && FIRE[k].off(J)) return false; (w.does ||= {})[me] = { k, say: FIRE[k].go(J) }; } else { w.did = k; w.say = FIRE[k].go(J); } state(J); return true; }
   // For the encounters of road.js: what lies ahead, and what a step of the way is worth.
   const ahead = J => ({ name: big(J).place, xp: Math.max(100, gap(Math.min(4, Math.floor(pace(depth(J))))) * .9) });
   const valid = J => !!(Q.valid(J) && J.party.length <= 3 && J.run && J.run.v === 1 && BIG.some(b => b.id === J.run.big) && Array.isArray(J.run.map) && J.run.map.every(n => n && Array.isArray(n.to) && (!n.b || board(n.b) >= 0)) && Array.isArray(J.run.path) && Array.isArray(J.run.jobs) && J.run.st && (J.run.at == null || node(J)));

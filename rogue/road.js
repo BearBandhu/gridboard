@@ -80,7 +80,7 @@
   // The scene to show: words, who is standing there, and the choices with their odds or price.
   function scene(J) {
     const o = state(J).on, X = E[o.e], S = X.s[o.s], c = view(J); root.DATA.use(board(X.at), o.plan);
-    return { id: o.e, s: o.s, name: X.n, bi: board(X.at), cast: val(S.cast || X.cast || [], c), text: val(S.t, c), news: o.news, end: !S.ch, ch: (S.ch || []).filter(x => !x.if || x.if(c)).map(x => { const gold = val(x.gold, c) || 0, k = x.sk ? skill(J, x.sk, val(x.dc, c)) : null; return { x, t: val(x.t, c), gold, sk: x.sk, who: k, fight: !!x.fight, off: gold > J.gold }; }) };
+    return { id: o.e, s: o.s, name: X.n, bi: board(X.at), cast: val(S.cast || X.cast || [], c), text: val(S.t, c), news: o.news, purse: J.gold, end: !S.ch, ch: (S.ch || []).filter(x => !x.if || x.if(c)).map(x => { const gold = val(x.gold, c) || 0, k = x.sk ? skill(J, x.sk, val(x.dc, c)) : null; return { x, t: val(x.t, c), gold, sk: x.sk, who: k, fight: !!x.fight, off: gold > J.gold }; }) };
   }
   // Takes a choice. ok: how its check went. Returns 'scene' or 'fight'.
   function choose(J, x, ok) {

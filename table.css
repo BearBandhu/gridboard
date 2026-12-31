@@ -14,7 +14,8 @@
 .rb.lean-l span{left:auto;right:6px;transform:none;text-align:right}.rb.lean-r span{left:6px;transform:none;text-align:left}
 .rb.go{border-color:var(--mint);color:var(--mint)}.rb em{right:-4px;top:-4px;width:19px;height:19px;line-height:17px;font-weight:500}
 .rb.hot{border-color:var(--gold);color:var(--gold)}.rb.hot span{color:#fff}
-.rb[aria-disabled]{color:#ffffff80;border-color:#ffffff3d}.rb[aria-disabled] small,.rb[aria-disabled] span{color:#ffffffb0}
+/* what can't be used now: a fifth as strong. A tap still says why */
+.rb[aria-disabled],.rb.out{opacity:.2}
 @media(hover:hover){.rb:hover:not([aria-disabled]){background:#3a3442;border-color:#fff}}
 
 /* a note on paper, held up by whoever it is about */

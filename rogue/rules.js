@@ -51,7 +51,7 @@
       if (q && Q.key) { const at = Q.at[0] * W + Q.at[1], k = units.filter(u => u.side === 'foe' && !FOES[u.kind].big).sort((a, b) => this.dist(a.tile, at) - this.dist(b.tile, at))[0]; if (k) { k.key = 1; q.key = k.id; } }
       units.forEach(u => { u.ini = die(20) + def(u).init; });
       const order = units.slice().sort((a, b) => b.ini - a.ini || def(b).init - def(a).init || (a.side === 'hero' ? -1 : 1)).map(u => u.id);
-      this.S = { zones: [], bi, plan: this.board.plan, units, order, i: -1, round: 1, over: null, log: [], down: 0, q, pots: M.pots, chest: M.chest ? 1 : 0 }; this.chest();
+      this.S = { zones: [], bi, plan: this.board.plan, units, order, i: -1, round: 1, over: null, log: [], down: 0, q, pots: M.pots, chest: M.chest ? 1 : 0 }; if (M.belts) this.S.belts = { ...M.belts }; this.chest();
       if (M.goal) this.S.g = { ...M.goal, u: (units.find(u => u.boss || u.key2) || {}).id ?? null, state: 'open' }; if (M.road) this.S.road = M.road; if (M.run) this.S.run = M.run;
       if (M.traps) { this.S.traps = M.traps; this.S.sprung = 0; } if (M.boxes) this.S.boxes = M.boxes; if (M.quiet) this.S.quiet = 1; if (M.grit) this.S.grit = M.grit; this.crates(); if (root.STEALTH) root.STEALTH.set(this, M);
     }
@@ -279,13 +279,13 @@
     async walk(u, path) {
       for (let i = 1; i < path.length; i++) {
         if (!this.up(u) || this.S.over) return false;
-        const from = path[i - 1], to = path[i]; if (this.sight && await this.balk(u, path, i)) return false;
+        const from = path[i - 1], to = path[i]; if (this.sight) { const way = await this.balk(u, path, i); if (!way) return false; if (way !== path) { path = way; i--; continue; } }
         for (const f of this.threats(u, [from, to])) {
           const w = def(f).acts ? def(f).acts.find(a => a.melee && a.wpn && a.t === 'act') : def(f).atk.find(a => a.melee); if (!w) continue;
           f.res.react = 0; await this.fx.pop(f, 'Opportunity attack'); await this.attack(f, u, w); if (!this.up(u) || this.S.over) return false;
         }
-        const drop = u.cond.prone || u.cond.para; u.tile = to; u.face = this.angle(from, to); await this.fx.step(u, from, to); if (this.trod) { await this.trod(u, from); if (!this.up(u) || this.S.over) return false; } if (this.zoneAt('spike', to) && !def(u).fly) await this.hurt(u, roll('2d4'), 'piercing'); if (await this.tread(u)) return false; if (u.side === 'hero' && this.S.traps && this.up(u)) { const L = await this.spot(u); if (L.some(t => path.slice(i + 1).includes(t.t))) { u.t.halt = 1; return false; } } if (this.up(u) && !this.zoneAt('web', from)) await this.snare(u); if (this.up(u) && u.side === 'foe' && this.haunt(u) && !this.haunt(u, from)) await this.spirits(u); if (!this.up(u) || this.S.over || u.cond.web) return false; if (drop) return false; if (u.side === 'hero') this.check(); if (this.sight && this.startled(u, path, i)) return false;
-        if (await this.glimpsed(u) && u.side === 'hero' && !u.npc) u.t.eyed = 1; if (u.t.eyed && !this.who(to, u)) { u.t.eyed = 0; if (i < path.length - 1) { u.t.halt = 1; return false; } } // being seen stops a walk, to think again
+        const drop = u.cond.prone || u.cond.para; u.tile = to; u.face = this.angle(from, to); await this.fx.step(u, from, to); if (this.trod) { await this.trod(u, from); if (!this.up(u) || this.S.over) return false; } if (this.zoneAt('spike', to) && !def(u).fly) await this.hurt(u, roll('2d4'), 'piercing'); if (await this.tread(u)) return false; if (u.side === 'hero' && this.S.traps && this.up(u)) { const L = await this.spot(u); if (this.sight) { if (L.length) this.found = [...(this.found || []), ...L]; } else if (L.some(t => path.slice(i + 1).includes(t.t))) { u.t.halt = 1; return false; } } if (this.up(u) && !this.zoneAt('web', from)) await this.snare(u); if (this.up(u) && u.side === 'foe' && this.haunt(u) && !this.haunt(u, from)) await this.spirits(u); if (!this.up(u) || this.S.over || u.cond.web) return false; if (drop) return false; if (u.side === 'hero') this.check();
+        if (await this.glimpsed(u) && u.side === 'hero' && !u.npc) u.t.eyed = 1; if (this.sight) { path = await this.pause(u, path, i); if (!path) return false; } else if (u.t.eyed && !this.who(to, u)) { u.t.eyed = 0; if (i < path.length - 1) { u.t.halt = 1; return false; } } // on screen the player is asked (sight.js); without one, the walk ends to think again
       }
       return true;
     }
@@ -336,7 +336,7 @@
     options(u) {
       const D = def(u), quick = a => D.hands && u.res.bon && ['pot', 'rescue', 'douse', 'disarm'].includes(a.id) ? { ...a, t: 'bon' } : a;
       return [...D.acts, ...COMMON.map(quick)].filter(a => (a.k !== 'free' || u.cond.web) && (a.k !== 'douse' || u.cond.fire) && (a.k !== 'rescue' || this.near(u.tile).some(t => { const w = this.who(t); return w && w.bound && this.S.q.type === 'free'; })) && (a.k !== 'open' || this.boxNear(u) != null) && (a.k !== 'disarm' || this.trapNear(u)) && (a.k !== 'search' || this.S.traps) && !(a.id === 'pot' && !this.S.pots)).map(a => {
-        let why = ''; const left = a.id === 'pot' ? this.S.pots : a.max ? a.max - (u.uses[a.key || a.id] || 0) : null, more = a.wpn && a.t === 'act' && u.res.xa > 0;
+        let why = ''; const left = a.id === 'pot' ? this.S.belts ? this.S.belts[u.kind] || 0 : this.S.pots : a.max ? a.max - (u.uses[a.key || a.id] || 0) : null, more = a.wpn && a.t === 'act' && u.res.xa > 0;
         if (left === 0) why = 'Used up'; else if (this.slotFor(u, a) < 0) why = 'No spell slots left';
         else if (a.t === 'act' && !u.res.act && !more) why = 'Action already used'; else if (a.t === 'bon' && !u.res.bon) why = 'Bonus action already used';
         else if (a.k === 'surge' && u.res.act) why = 'Use your action first'; else if (a.off && !u.t.ssw) why = 'Attack with your main hand first';
@@ -379,12 +379,12 @@
     areaAll(u, a, A) { const F = this.areaFoes(u, A); return a.safe || def(u).sculpt && !a.raw ? F : [...F, ...this.S.units.filter(x => x.side === u.side && x !== u && this.up(x) && A.includes(x.tile))]; }
     // Who drops to a spell that counts hit points: the weakest first, for as long as the pool lasts. n: the pool.
     pooled(u, a, A, n) { const out = [], ok = x => a.eff === 'sleep' ? !def(x).undead && !def(x).elf && !x.cond.sleep : !x.cond.blind; for (const x of this.areaAll(u, a, A).filter(ok).sort((x, y) => x.hp - y.hp)) { if (x.hp > n) break; n -= x.hp; out.push(x); } return out; }
-    async move(u, t) { const R = this.reach(u, u.res.move); if (!R[t] || !R[t].stop || t === u.tile) return false; u.res.move -= R[t].cost; u.t.halt = 0; await this.walk(u, this.path(R, t)); if (u.t.halt && R[u.tile]) u.res.move += R[t].cost - R[u.tile].cost; return true; } // a trap found on the way stops the walk and gives back the rest of it
+    async move(u, t) { const R = this.reach(u, u.res.move); if (!R[t] || !R[t].stop || t === u.tile) return false; u.res.move -= R[t].cost; u.t.halt = u.t.eyed = 0; this.fresh = this.found = 0; this.trip = { R }; await this.walk(u, this.path(R, t)); const W = this.trip.R; if (u.t.halt && W[u.tile]) u.res.move += W[t].cost - W[u.tile].cost; return true; } // whoever stops on the way (sight.js asks) keeps the rest of the movement
     async act(u, id, tile) {
       const a = this.options(u).find(o => o.id === id); if (!a || a.why) return false;
       if (this.aims(a) && !this.targets(u, a).includes(tile)) return false;
       const lv = this.slotFor(u, a), t = tile != null ? this.who(tile) : null;
-      if (a.t === 'act') { if (a.wpn && u.res.xa > 0) u.res.xa--; else { u.res.act--; if (a.wpn && def(u).twice) u.res.xa = (u.res.xa || 0) + 1; } } if (a.id === 'pot') this.S.pots--; if (a.t === 'bon') u.res.bon--; if (a.max) { const k = a.key || a.id; u.uses[k] = (u.uses[k] || 0) + 1; }
+      if (a.t === 'act') { if (a.wpn && u.res.xa > 0) u.res.xa--; else { u.res.act--; if (a.wpn && def(u).twice) u.res.xa = (u.res.xa || 0) + 1; } } if (a.id === 'pot') { this.S.pots--; if (this.S.belts) this.S.belts[u.kind]--; } if (a.t === 'bon') u.res.bon--; if (a.max) { const k = a.key || a.id; u.uses[k] = (u.uses[k] || 0) + 1; }
       if (lv > 0) { u.slots[lv - 1]--; u.t[a.t === 'bon' ? 'bonSpell' : 'actSpell'] = 1; } if (a.light) u.t.ssw = 1; if (HARM.includes(a.k)) u.cond.sanct = 0; if (a.spirit) u.cond.spirit = 1;
       const over = Math.max(0, lv - (a.slot || 0)); let up = 0; if (a.up) for (let i = 0; i < over; i++) up += a.k === 'heal' ? this.cureRoll(t, a.up) : roll(a.up);
       switch (a.k) {
@@ -424,7 +424,7 @@
         case 'reck': u.cond.reck = 1; this.log(`${u.name} attacks recklessly.`); await this.fx.pop(u, 'Reckless'); break;
         case 'pearl': { const i = u.slots.map((n, j) => n < def(u).slots[j] ? j : -1).filter(j => j >= 0).pop(); u.slots[i]++; this.log(`${u.name} regains a level ${i + 1} spell slot.`); await this.fx.pop(u, 'Slot regained'); break; }
         case 'rescue': { const w = this.near(u.tile).map(x => this.who(x)).find(x => x && x.bound); await this.rescue(w); break; }
-        case 'open': { const t = this.boxNear(u), b = (this.S.boxes || []).find(b => b.t === t); if (b) b.o = 1; else this.S.chest = 2; this.log(`${u.name} opens the chest.`); await this.fx.open(t); if (b && b.say) await this.fx.pop(u, b.say); break; }
+        case 'open': { const t = this.boxNear(u), b = (this.S.boxes || []).find(b => b.t === t); if (b) { b.o = 1; b.by = u.kind; } else this.S.chest = 2; this.log(`${u.name} opens the chest.`); await this.fx.open(t); if (b && b.say) await this.fx.pop(u, b.say); break; }
         case 'search': { const R = await this.d20(u, `${u.name}: Perception`, this.keen(u) - 10, 0, 13, 'DC', { raw: 1 }), L = await this.spot(u, Math.max(1, R.total - this.keen(u))); if (!L.length) await this.fx.pop(u, 'Nothing here'); break; }
         case 'disarm': { const T = this.trapNear(u), R = await this.d20(u, `${u.name}: ${root.RAIDS.TRAPS[T.k].n}`, this.knack(u), 0, 13, 'DC', { raw: 1 }); if (R.ok) { T.done = 2; this.log(`${u.name} makes the trap safe.`); this.fx.traps(this.S.traps); await this.fx.pop(u, 'Disarmed'); } else if (R.total <= 8) { this.log(`${u.name}'s hand slips.`); await this.spring(T, u); } else await this.fx.pop(u, 'Not yet'); break; }
         case 'surge': u.res.act++; this.log(`${u.name} surges into another action.`); await this.fx.pop(u, 'Action surge'); break;

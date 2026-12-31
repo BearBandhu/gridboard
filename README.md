@@ -4,7 +4,7 @@ A turn-based tactical RPG on hex boards sculpted in clay. Pick up to three heroe
 
 ## Play together
 
-One player opens a table and sends the link or the five-letter code to one or two friends. Everyone meets in the tavern, makes a hero and sets out as a party. The browsers connect directly to each other, so the host keeps the game open while the others play. The run is saved in the host's browser and can be opened again later under the same code. Players on the same device get their own hero back.
+One player opens a table and sends the link or the five-letter code to one or two friends. Everyone meets in the tavern, makes a hero and sets out as a party. When you want different roads or answers, everyone rolls a d20 and the highest roll decides. Each player has their own gold, potions, items and jobs, walks about towns and camps separately, and can trade with the others. The browsers connect directly to each other, so the host keeps the game open while the others play. The run is saved in the host's browser and can be opened again later under the same code. Players on the same device get their own hero back.
 
 The public PeerJS service introduces the browsers to each other. Some strict office or school networks block direct connections.
 

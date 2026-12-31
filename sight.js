@@ -21,10 +21,28 @@
     for (const f of S.units) if (foe(f)) { f.seen = !f.dead && !!(had[f.tile] || f.shown); if (f.seen) { if (!f.met) { f.met = 1; fresh.push(f); } f.spot = f.tile; } else if (f.dead || f.spot != null && had[f.spot]) f.spot = null; }
     return fresh;
   };
-  // A hero stops short when someone unseen bars the way, and does not stop on top of a friend.
-  P.balk = async function (u, path, i) { if (foe(u) || u.npc) return false; const w = this.who(path[i], u); if (!w || !foe(w) || w.hp <= 0) return false; u.t.halt = 1; let k = i - 1; while (k > 0 && this.who(path[k], u)) k--; if (k < i - 1) { u.tile = path[k]; await this.fx.step(u, path[i - 1], path[k]); } return true; };
-  // The first sight of a foe stops a walk too, so that there is time to think again.
-  P.startled = function (u, path, i) { if (foe(u) || u.npc || !this.fresh || this.who(path[i], u)) return false; this.fresh = 0; if (i === path.length - 1) return false; u.t.halt = 1; return true; };
+  // ---------- a walk that finds something ----------
+  // The first sight of a foe or a trap pauses a walk, and so does being seen: the player says whether to go on. this.trip: what every hex of this walk costs. this.fresh and this.found: foes and traps not talked about yet.
+  const list = L => L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0], bar = (g, t, u) => { const w = g.who(t, u); return w && foe(w) && w.hp > 0 && w.seen ? w : null; };
+  // Another way to the same place with what is left of the movement, now that more is known. Null if there is none.
+  P.detour = function (u, path, i) { const W = this.trip, goal = path[path.length - 1], x = path[i]; if (!W || !W.R[goal] || !W.R[x]) return null; const R = this.reach(u, u.res.move + W.R[goal].cost - W.R[x].cost); return R[goal] && R[goal].stop && goal !== x ? { R, goal, more: W.R[x].cost + R[goal].cost - W.R[goal].cost } : null; };
+  P.turnoff = function (u, path, i, D) { u.res.move -= D.more; this.trip = { R: D.R }; return [...path.slice(0, i + 1), ...this.path(D.R, D.goal).slice(1)]; };
+  // Nobody stops on top of a friend: back to the last free hex.
+  P.short = async function (u, path, i) { u.t.halt = 1; let k = i; while (k > 0 && this.who(path[k], u)) k--; if (k < i) { u.tile = path[k]; await this.fx.step(u, path[i], path[k]); } return false; };
+  // Someone bars the next hex, who was not in view when the walk was planned. Returns the path to follow, or false to stop here.
+  P.balk = async function (u, path, i) {
+    if (foe(u) || u.npc) return path; const w = this.who(path[i], u); if (!w || !foe(w) || w.hp <= 0) return path; const D = w.seen ? this.detour(u, path, i - 1) : null;
+    if (D && (this.who(path[i - 1], u) || await this.fx.ask(u, `${w.name} is in the way! Shall I go round?`, 'If you stop here, you keep the rest of your movement.', { yes: 'Go round', no: 'Stop here', icon: 'move' }))) return this.turnoff(u, path, i - 1, D); return this.short(u, path, i - 1);
+  };
+  // After each step. Returns the path to follow, or false to stop here.
+  P.pause = async function (u, path, i) {
+    if (foe(u) || u.npc || this.S.over || !this.up(u)) return path; const F = (this.fresh || []).filter(f => !f.dead), T = this.found || [], eyed = u.t.eyed, done = () => { this.fresh = this.found = 0; u.t.eyed = 0; }; if (!F.length && !T.length && !eyed) return path; if (i === path.length - 1) { done(); return path; }
+    const fly = (u.D || {}).fly, bad = this.traps && !fly ? this.traps(1).map(t => t.t) : [], rest = path.slice(i + 1), trap = rest.some(t => bad.includes(t)), who = rest.map(t => bar(this, t, u)).find(Boolean), D = trap || who ? this.detour(u, path, i) : null;
+    if (this.who(path[i], u)) { const n = rest.findIndex(t => !this.who(t, u)); if (!rest.slice(0, n + 1).some(t => bad.includes(t))) return path; if (D) return this.turnoff(u, path, i, D); done(); return this.short(u, path, i); } // on a friend's hex: ask on the next free one
+    done(); const say = [F.length && (F.length > 3 ? `${F.length} foes in sight!` : `${list(F.map(f => f.name))} in sight!`), T.length && (T.length > 1 ? `${T.length} traps!` : `A trap: ${root.RAIDS.TRAPS[T[0].k].n.toLowerCase()}!`), eyed && 'I have been seen!'].filter(Boolean).join(' '), it = trap && who ? `the trap and ${who.name}` : trap ? 'the trap' : who && who.name;
+    const how = D ? `The way on now goes round ${it}. ` : trap ? 'There is no way round the trap with the movement you have left, so going on sets it off. ' : who ? `${who.name} is in the way, so you would stop beside it. ` : '';
+    if (!await this.fx.ask(u, `${say} Shall I keep going?`, how + 'If you stop here, you keep the rest of your movement.', { yes: 'Keep moving', no: 'Stop here', icon: 'move' })) { u.t.halt = 1; return false; } return D ? this.turnoff(u, path, i, D) : path;
+  };
 
   // ---------- on screen ----------
   let G = null, S3 = null, map = null, marks = [], turnNo = 0; const air = () => CLAY.air, RES = 5;
@@ -48,7 +66,7 @@
   function recall() { for (const s of marks) s.removeFromParent(); marks = []; for (const f of G.S.units) if (foe(f) && !f.seen && !f.dead && f.spot != null) { const s = new THREE.Sprite(ask()), p = S3.board.pos(f.spot); s.position.set(p.x, p.y + .9, p.z); s.scale.setScalar(1.1); s.renderOrder = 6; S3.scene.add(s); marks.push(s); } }
   // Shows and hides the figures. late: someone who is still walking out of view.
   function dress(late) { for (const e of S3.minis.values()) { if (e.gone || !foe(e.u) || e.u === late) continue; const dark = !e.u.seen; if (e.dark === dark) continue; e.dark = dark; e.m.visible = !dark; e.tag.hidden = dark; } recall(); }
-  function look(o = {}) { if (!G.S || !G.sight) return []; const N = G.watch(); shade(o.quick); dress(o.late); if (N.length && !o.quiet) { G.fresh = 1; for (const f of N) S3.emote(f, 'In sight'); if (root.UI) UI.refresh(); } return N; }
+  function look(o = {}) { if (!G.S || !G.sight) return []; const N = G.watch(); shade(o.quick); dress(o.late); if (N.length && !o.quiet) { G.fresh = [...(G.fresh || []), ...N]; for (const f of N) S3.emote(f, 'In sight'); if (root.UI) UI.refresh(); } return N; }
   const show = u => { if (u && foe(u) && !u.shown && !u.dead) { u.shown = 1; if (!u.seen) look({ quiet: 1 }); } }, dark = u => foe(u) && !u.seen, turnTo = (u, t) => { if (t === u.tile) return; u.face = G.angle(u.tile, t); if (!foe(u)) look(); };
 
   // What the rules ask to be shown passes through here first, so that nothing out of view gives itself away.
