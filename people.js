@@ -82,7 +82,7 @@
     hush(L, o, c, P, two, sk) { const lo = dark(c, .8), shut = /^(helm|horns|jaw|wyrm|great|sallet|beak|hood|wizard|capotain|tricorn|cap|veil|officer|turban)$/.test(o.hat) || o.hood, tone = '#ffd98a';
       if (!shut) L.push(P([0, .03, .0], [0, .16, -.03], [.093, .104], [.096, .104], { ...sk, side: [1, 0, 0], ch: .72 }), P([0, .15, -.028], [0, .235, -.1], [.096, .1], [.062, .062], { ...sk, side: [1, 0, 0], ch: .72 }), P([0, .22, -.09], [0, .25, -.19], [.062, .058], [.022, .02], { ...sk, side: [1, 0, 0], ch: .72 }), ...two(s => P([s * .04, .1, .07], [s * .03, .2, -.02], [.006, .008], [.004, .005], { c: lo })));
       L.push(P([0, -.02, .075], [0, -.105, .085], [.078, .036], [.05, .03], { ...sk, side: [1, 0, 0] }));
-      if (o.hat !== 'mask') for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, x = sin(a) * .034, y = -.062 + cos(a) * .028; L.push(P([x, y - .0045, .114], [x, y + .0045, .116], [.0052, .006], undefined, { c: tone, lit: 1 })); } }
+      if (o.hat !== 'mask') { L.push(P([0, -.103, .106], [0, -.018, .108], [.046, .008], undefined, { c: '#1d1b26', side: [1, 0, 0], ch: .7 })); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, x = sin(a) * .031, y = -.06 + cos(a) * .031; L.push(P([x, y - .006, .117], [x, y + .006, .119], [.0065, .006], undefined, { c: '#ffb648', lit: 1 })); } } }
   };
   const HATS = {
     // A steel bucket: flat top, a cross in relief, two slits and a few holes to breathe through.
