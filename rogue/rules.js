@@ -208,6 +208,7 @@
         if (w.venom) { const ok = await this.save(t, 'con', w.venom, 'venom'), v = roll('2d8'); await this.hurt(t, ok ? v >> 1 : v, 'poison', { by: a, venom: 1 }); }
         if (w.prone && !t.cond.prone && this.up(t) && !await this.save(t, 'str', w.prone, 'being knocked down')) { t.cond.prone = 1; await this.fx.pop(t, 'Prone'); this.log(`${t.name} is knocked prone.`); }
         if (w.para && !def(t).elf && !t.cond.para && !await this.save(t, 'con', w.para, 'paralysis')) { t.cond.para = w.para; t.cond.pab = 0; this.dropConc(t); await this.fx.pop(t, 'Paralysed'); this.log(`${t.name} is paralysed.`); }
+        if (w.stun && !t.cond.stun && !await this.save(t, 'int', w.stun, 'losing the thread')) await this.daze(t, a);
         if (w.ignite && !t.cond.fire) { t.cond.fire = 1; await this.fx.pop(t, 'On fire'); this.log(`${t.name} catches fire.`); }
       }
       return true;
@@ -223,7 +224,7 @@
     zoneAt(k, t) { return (this.S.zones || []).find(z => z.k === k && z.tiles.includes(t)); }
     // Webs catch whoever enters them or starts a turn there.
     async snare(u) { const z = this.zoneAt('web', u.tile), d = def(u); if (!z || u.cond.web || d.climb || !this.up(u)) return; if (!await this.save(u, 'dex', z.dc, 'the web')) { u.cond.web = z.by + 2; u.cond.wdc = z.dc; u.res.move = 0; await this.fx.pop(u, 'Webbed'); } }
-    // Spirit guardians near a foe: the hero they circle, or nothing.
+    // Spirit bulwarks near a foe: the hero they circle, or nothing.
     haunt(u, t = u.tile) { return this.S.units.find(h => h.cond.guard && h.side !== u.side && this.up(h) && this.dist(h.tile, t) <= 3); }
     async spirits(u) { const h = this.haunt(u); if (!h || u.t.guard) return; u.t.guard = 1; const [dc, dmg] = h.cond.guard, n = roll(dmg); await this.fx.pop(u, 'Spirits'); const ok = await this.save(u, 'wis', dc, 'the spirits'); await this.hurt(u, ok ? n >> 1 : n, 'radiant', { by: h }); }
     // Throws a unit back, away from a hex, as far as there is room.
@@ -249,6 +250,8 @@
     }
     // The great foes. half: what changes once they are down to half. call: who comes to help, and how often.
     async turnabout(t) { const H = def(t).half; t.uses.half = 1; this.log(H.say); if (H.rage) t.cond.rage = 1; if (H.breath) t.breath = true; await this.fx.pop(t, H.n); if (H.mend) await this.mend(t, Math.round(t.max * H.mend)); if (H.call) await this.summon(t, H.call); }
+    // A blow to the mind: the next turn is lost. Someone who fights alone keeps the turn, and only aims badly.
+    async daze(t, by) { if (!this.up(t) || t.cond.stun) return; if (by && by.soft || t.side === 'hero' && this.S.units.filter(x => x.side === 'hero' && !x.npc).length === 1) { t.cond.mocked = 1; await this.fx.pop(t, 'Reeling'); this.log(`${t.name} is reeling: disadvantage on the next attack.`); return; } t.cond.stun = 1; this.dropConc(t); await this.fx.pop(t, 'Stunned'); this.log(`${t.name} is stunned, and will lose a turn.`); }
     async rally(u) { const C = def(u).call; if (!C || this.S.round < 2) return; if (u.uses.call && this.S.round - u.uses.call < C.every) return; u.uses.call = this.S.round; await this.summon(u, C.n - (u.soft ? 1 : 0)); }
     async summon(u, n) {
       const C = def(u).call, live = this.S.units.filter(x => x.called && !x.dead).length; n = Math.min(n, C.max - (u.soft ? 1 : 0) - live); if (n < 1) return; const R = this.reach({ tile: u.tile, side: 'foe', kind: 'guard' }, 7, { ghost: 1 }), L = Object.keys(R).map(Number).filter(t => R[t].stop && R[t].cost >= 2 && !this.foesOf(u).some(h => this.dist(h.tile, t) < 2)).sort((a, b) => R[a].cost - R[b].cost); if (!L.length) return; this.log(C.say); await this.fx.pop(u, C.w);
@@ -454,13 +457,15 @@
     async flee(u) { const R = this.reach(u, u.res.move * 2), F = this.foesOf(u), k = Object.keys(R).filter(k => R[k].stop).sort((a, b) => Math.min(...F.map(f => this.dist(+b, f.tile))) - Math.min(...F.map(f => this.dist(+a, f.tile))) || R[a].cost - R[b].cost)[0]; await this.fx.pop(u, 'Flees'); if (k != null && +k !== u.tile) await this.walk(u, this.path(R, +k)); }
     async ai(u) {
       const D = def(u), live = () => this.foesOf(u).filter(h => !h.cond.hidden); await this.glimpsed(u); if (!live().length) return this.search(u); let spare = D.aggr && !u.cond.web ? D.spd : 0; const multi = w => u.cond.slow ? 1 : Math.max(1, (w.multi || 1) + (u.uses.half && D.half.multi && w.melee ? 1 : 0) - (u.soft ? 1 : 0));
-      if (D.breath && !u.breath) { const r = die(6); if (r >= 5) { u.breath = true; await this.fx.pop(u, 'Breath ready'); } }
+      // Whatever it breathes: sv is the ability that halves it, stun leaves those who fail without their next turn.
+      const BR = D.breath && { sv: 'dex', n: 'Fire breath', say: 'breathes fire', why: 'the fire', ready: 'Breath ready', len: 3, ...D.breath }; 
+      if (BR && !u.breath) { const r = die(6); if (r >= 5) { u.breath = true; await this.fx.pop(u, BR.ready); } }
       const R = this.reach(u, u.res.move + spare), spots = Object.keys(R).filter(k => R[k].stop).map(Number); let best = null;
       const thorns = (this.S.zones || []).some(z => z.k === 'spike'), risk = k => { const p = this.path(R, k); return (D.nimble ? 0 : 3 * this.threats(u, p).length) + (thorns && !D.fly ? 3 * p.slice(1).filter(t => this.zoneAt('spike', t)).length : 0); };
       const go = async k => { if (k === u.tile) return true; const p = this.path(R, k); if (D.nimble && this.threats(u, p).length) { u.cond.dis = 1; await this.fx.pop(u, 'Nimble escape'); } return await this.walk(u, p) && this.up(u) && !this.S.over; };
       if (u.breath) {
-        for (const k of spots) { const n = R[k].cost; for (const h of live()) { if (this.dist(k, h.tile) > 3) continue; const A = this.cone(k, h.tile), v = live().filter(x => A.includes(x.tile)).reduce((s, x) => s + Math.min(x.hp, 24 * (1 - this.savePct(x, 'dex', D.breath.dc) / 2)), 0) - n * .1 - risk(k); if (!best || v > best.v) best = { v, k, h }; } }
-        if (best) { if (!await go(best.k)) return; u.breath = false; const A = this.cone(u.tile, best.h.tile), n = roll(D.breath.dmg); this.log(`${u.name} breathes fire.`); await this.fx.pop(u, 'Fire breath'); await this.fx.area(A, 'fire', u.tile); for (const x of live().filter(x => A.includes(x.tile))) { if (this.S.over) return; const cv = this.cover(u.tile, x.tile) % 9, ok = await this.save(x, 'dex', D.breath.dc, 'the fire', cv); await this.hurt(x, ok ? n >> 1 : n, 'fire', { by: u }); } return; }
+        for (const k of spots) { const n = R[k].cost; for (const h of live()) { if (this.dist(k, h.tile) > BR.len) continue; const A = this.cone(k, h.tile, BR.len), v = live().filter(x => A.includes(x.tile)).reduce((s, x) => s + Math.min(x.hp, 24 * (1 - this.savePct(x, BR.sv, BR.dc) / 2)) + (BR.stun ? 6 : 0), 0) - n * .1 - risk(k); if (!best || v > best.v) best = { v, k, h }; } }
+        if (best) { if (!await go(best.k)) return; u.breath = false; const A = this.cone(u.tile, best.h.tile, BR.len), n = roll(BR.dmg); this.log(`${u.name} ${BR.say}.`); await this.fx.pop(u, BR.n); await this.fx.area(A, BR.dt, u.tile); for (const x of live().filter(x => A.includes(x.tile))) { if (this.S.over) return; const cv = BR.sv === 'dex' ? this.cover(u.tile, x.tile) % 9 : 0, ok = await this.save(x, BR.sv, BR.dc, BR.why, cv); await this.hurt(x, ok ? n >> 1 : n, BR.dt, { by: u }); if (BR.stun && !ok) await this.daze(x, u); } return; }
       }
       if (D.web && !u.t.web && (u.uses.web === undefined || u.uses.web)) {
         const w = { n: 'Web', range: 6, long: 12, hit: 5 }, T = live().filter(h => !h.cond.web && this.dist(u.tile, h.tile) > 1 && this.dist(u.tile, h.tile) <= 12 && this.cover(u.tile, h.tile) < 9).sort((a, b) => this.atkInfo(u, b, w).pct - this.atkInfo(u, a, w).pct)[0];
@@ -468,7 +473,7 @@
       } else if (D.web && die(6) >= 5) u.uses.web = 1;
       for (const w of D.atk) for (const k of spots) for (const h of live()) {
         const d = this.dist(k, h.tile); if (!this.can(w, d) || this.cover(k, h.tile) > 2) continue;
-        const I = this.atkInfo(u, h, w, k), dm = (avg(w.dmg) + (w.extra ? avg(w.extra) : 0) + (w.venom ? 6 : 0) + (w.para && !def(h).elf ? 3 : 0)) * multi(w);
+        const I = this.atkInfo(u, h, w, k), dm = (avg(w.dmg) + (w.extra ? avg(w.extra) : 0) + (w.venom ? 6 : 0) + (w.para && !def(h).elf || w.stun ? 3 : 0)) * multi(w);
         let v = I.pct * Math.min(dm, h.hp + 3) * (dm >= h.hp ? 1.4 : 1) - R[k].cost * .06 - risk(k); if (h.key2) v *= .6; if (h.cond.sanct) v *= .5; if (!w.melee) v += Math.min(4, Math.min(...live().map(x => this.dist(k, x.tile)))) * .15;
         if (!best || v > best.v) best = { v, k, h, w };
       }

@@ -1,0 +1,50 @@
+// Bodies. A limb is one closed skin that bends at its joints: shoulder, elbow and wrist in one, hip, knee and ankle in another. The trunk is one skin too, from the belt over ribs and chest up to the neck.
+// All of it keeps the flat planes of the clay: every ring has broad sides that stay flat across and planed corners between them. people.js decides the sizes.
+(function () {
+  const { add, sub, dot, len, unit, cross, lerp } = CLAY, { abs, max, min, hypot, sin, cos, acos, tan, ceil, round, PI, sqrt } = Math, clamp = SCULPT.clamp;
+  // Turns v about the unit axis k by the angle a.
+  const spin = (v, k, a) => { const c = cos(a), s = sin(a), x = cross(k, v), d = dot(k, v) * (1 - c); return [0, 1, 2].map(i => v[i] * c + x[i] * s + k[i] * d); };
+  // A section with planed corners, eight points: half width, half depth. ch: how much of the corner is left. out, back: how far the front and the back stand out; nar: how much narrower the front is.
+  const oct = (w, d, ch = .8, out = 0, back = 0, nar = 1) => { const S = (w + d) * ch, x = clamp(S - d, w * .1, w * .985), y = clamp(S - w, d * .1, d * .985); return [[w * (nar + 1) / 2, -y - out * .5], [w, y], [x, d + back], [-x, d + back], [-w, y], [-w * (nar + 1) / 2, -y - out * .5], [-x * nar, -d - out], [x * nar, -d - out]]; };
+  // Rings of points into a lump that forge.js takes in. rings: {c: middle, X, Z: axes, s: section}; every section has as many points, and side k runs from point k to k + 1: even sides are flat, odd ones are planed corners.
+  function skin(rings, o = {}) {
+    const n = rings[0].s.length, m = rings.length, R = rings.map(r => r.p || r.s.map(([x, z]) => add(add(r.c, r.X, x), r.Z, z)));
+    const mid = R.map(r => r.reduce((a, p) => add(a, p, 1 / n), [0, 0, 0]));
+    // The direction of every side between two rings, then one for each ring, so that a bend turns softly and a side stays flat across.
+    const face = R.slice(1).map((_, i) => R[i].map((a, k) => { const q = (k + 1) % n, x = add(cross(sub(R[i][q], a), sub(R[i + 1][k], a)), cross(sub(R[i + 1][k], R[i + 1][q]), sub(R[i][q], R[i + 1][q]))), h = lerp(lerp(a, R[i][q], .5), lerp(R[i + 1][k], R[i + 1][q], .5), .5); return dot(x, sub(h, lerp(mid[i], mid[i + 1], .5))) < 0 ? x.map(v => -v) : x; }));
+    const hard = o.hard ?? .5, nor = R.map((_, i) => R[i].map((_, k) => { const A = face[i - 1] && face[i - 1][k], B = face[i] && face[i][k], a = A && hypot(...A) > 1e-9 ? unit(A) : null, b = B && hypot(...B) > 1e-9 ? unit(B) : null; return a && b ? unit(add(a, b)) : a || b || [0, 1, 0]; }));
+    let Q0 = null; const quats = rings.map(r => { let q = FORGE.quat(r.X, unit(cross(r.Z, r.X)), r.Z); if (Q0 && q.reduce((s, v, i) => s + v * Q0[i], 0) < 0) q = q.map(v => -v); return Q0 = q; });
+    let a = [9, 9, 9], b = [-9, -9, -9]; for (const r of R) for (const p of r) for (let k = 0; k < 3; k++) { a[k] = min(a[k], p[k]); b[k] = max(b[k], p[k]); } const C = lerp(a, b, .5), rad = len(sub(b, a)) / 2 + .002;
+    // How far a point is from the skin: between each two rings the section is taken where the point lies.
+    const seg = rings.slice(1).map((r, i) => { const A = rings[i], D = sub(mid[i + 1], mid[i]), L = len(D) || 1e-6, u = D.map(v => v / L), c = lerp(mid[i], mid[i + 1], .5), w = max(...R[i].concat(R[i + 1]).map(p => len(sub(p, c)))); return { i, A, B: r, u, L, c, w }; });
+    const secs = rings.map((r, i) => { const Y = unit(cross(r.Z, r.X)); return { Y, m: mid[i], q: R[i].map(p => { const v = sub(p, mid[i]); return [dot(v, r.X), dot(v, r.Z)]; }) }; });
+    const d = (x, y, z) => { let best = 9; for (const g of seg) { const far = hypot(x - g.c[0], y - g.c[1], z - g.c[2]) - g.w; if (far > .1 || far > best) { if (far < best) best = max(far, .03); continue; } const S = secs[g.i], E = secs[g.i + 1], v0 = [x - S.m[0], y - S.m[1], z - S.m[2]], v1 = [x - E.m[0], y - E.m[1], z - E.m[2]], h0 = v0[0] * S.Y[0] + v0[1] * S.Y[1] + v0[2] * S.Y[2], h1 = -(v1[0] * E.Y[0] + v1[1] * E.Y[1] + v1[2] * E.Y[2]), s0 = h0 * (g.flip0 ??= dot(S.Y, g.u) < 0 ? -1 : 1), s1 = h1 * (g.flip1 ??= dot(E.Y, g.u) < 0 ? -1 : 1), t = clamp(s0 / (s0 + s1 || 1e-6), 0, 1), p0 = [dot(v0, g.A.X), dot(v0, g.A.Z)], p1 = [dot(v1, g.B.X), dot(v1, g.B.Z)], px = p0[0] + (p1[0] - p0[0]) * t, pz = p0[1] + (p1[1] - p0[1]) * t; let e = -9; for (let k = 0; k < n; k++) { const q = (k + 1) % n, ax = S.q[k][0] + (E.q[k][0] - S.q[k][0]) * t, az = S.q[k][1] + (E.q[k][1] - S.q[k][1]) * t, bx = S.q[q][0] + (E.q[q][0] - S.q[q][0]) * t, bz = S.q[q][1] + (E.q[q][1] - S.q[q][1]) * t; let nx = bz - az, nz = ax - bx; const l = hypot(nx, nz); if (l < 1e-5) continue; nx /= l; nz /= l; if (ax * nx + az * nz < 0) { nx = -nx; nz = -nz; } const w = (px - ax) * nx + (pz - az) * nz; if (w > e) e = w; } const r = max(e, -s0, -s1); if (r < best) best = r; } return best + .002; };
+    const geo = fine => {
+      const P = [], I = [], Q = [], step = fine ? .03 : .11, v = (p, q, w, i, t) => { const A = quats[i], B = quats[min(m - 1, i + 1)], u = A.map((a, k) => a + (B[k] - a) * t), l = hypot(...u); Q.push(u.map(v => v / l)); return P.push([...p, ...q, w]) - 1; }, tri = (a, b, c) => { const A = P[a], x = cross(sub(P[b], A), sub(P[c], A)); if (hypot(...x) < 1e-10) return; const s = [3, 4, 5].reduce((q, k) => q + x[k - 3] * (A[k] + P[b][k] + P[c][k]), 0); s < 0 ? I.push(a, c, b) : I.push(a, b, c); };
+      for (let k = 0; k < n; k++) { const q = (k + 1) % n, flat = !(k % 2), cols = max(1, ceil(max(...R.map(r => len(sub(r[k], r[q])))) / step - .3)); let last = null;
+        for (let i = 0; i < m; i++) { const rows = i < m - 1 ? max(1, ceil(len(sub(mid[i + 1], mid[i])) / (fine ? .03 : .16) - .3)) : 1; for (let j = 0; j < rows; j++) { const t = j / rows, e = min(m - 1, i + 1), a = lerp(R[i][k], R[e][k], t), b = lerp(R[i][q], R[e][q], t), at = h => unit(lerp(nor[i][h], nor[e][h], t)), row = []; const n0 = flat ? at(k) : at((k + n - 1) % n), n1 = flat ? n0 : at(q); for (let c = 0; c <= cols; c++) row.push(v(lerp(a, b, c / cols), flat ? n0 : unit(lerp(n0, n1, c / cols)), flat || o.even && o.even.includes(k) ? 0 : 1, i, t)); if (last) for (let c = 0; c < cols; c++) { tri(last[c], last[c + 1], row[c + 1]); tri(last[c], row[c + 1], row[c]); } last = row; } } }
+      for (const [i, j] of [[0, 1], [m - 1, m - 2]]) { const q = unit(sub(mid[i], mid[j])), c = v(mid[i], q, 0, i, 0), r = R[i].map(p => v(p, q, 0, i, 0)); for (let k = 0; k < n; k++) tri(c, r[k], r[(k + 1) % n]); }
+      return { P, I, Q, q: quats[0] };
+    };
+    return { d, x: C[0], y: C[1], z: C[2], r: rad, t: .03, k: .01, op: 0, geo, rings, R, ...o };
+  }
+  // The rings of a limb along the points P. sizes: [half width, half depth, how far the front stands out, the back] at each point; side: where its width points at the start; to: which way it runs on after the last point.
+  // At a bend there is one ring before, one on the crease and one after it, so that the skin folds cleanly inside and stays round outside.
+  function rings(P, sizes, { side = [1, 0, 0], ch = .8, to, round: soft = 1.07 } = {}) {
+    const n = P.length, D = P.slice(1).map((p, i) => unit(sub(p, P[i]))), L = P.slice(1).map((p, i) => len(sub(p, P[i]))), out = []; let [X, , Z] = CLAY_FRAME(D[0], side); const sec = i => oct(sizes[i][0], sizes[i][1], ch, sizes[i][2] || 0, sizes[i][3] || 0);
+    for (let i = 0; i < n; i++) {
+      const a = D[i - 1], b = i < n - 1 ? D[i] : to && unit(to); if (!a || !b) { out.push({ c: P[i], X, Z, s: sec(i), i }); continue; }
+      const c = clamp(dot(a, b), -1, 1), th = acos(c); if (th < .12) { const k = unit(cross(a, b)); if (th > 1e-3) { X = spin(X, k, th); Z = spin(Z, k, th); } out.push({ c: P[i], X, Z, s: sec(i), i }); continue; }
+      const k = th > 3.1 ? X : unit(cross(a, b)), s = sec(i), into = unit(sub(b, a)), across = v => abs(dot(v, into)), rIn = max(...s.map(([x, z]) => dot(add(X.map(v => v * x), Z, z), unit(sub(into, a.map(v => v * dot(into, a))))))), d = min(rIn * tan(th / 2) + .004, (i ? L[i - 1] : 9) * .46, (i < n - 1 ? L[i] : 9) * .46, .2), X1 = spin(X, k, th / 2), Z1 = spin(Z, k, th / 2), X2 = spin(X, k, th), Z2 = spin(Z, k, th), inner = min(1 / cos(min(th / 2, 1.3)), hypot(d / max(.2, sin(th / 2)), 0) / max(.01, rIn), 2.4);
+      out.push({ c: add(P[i], a, -d), X, Z, s, i, e: 0 }); const p = s.map(([x, z]) => { const v = add(X1.map(q => q * x), Z1, z), u = dot(v, into); return add(add(P[i], v), into, u * ((u > 0 ? max(.7, inner) : min(soft, 1 / cos(th / 2))) - 1)); }); out.push({ c: P[i], X: X1, Z: Z1, s, p, i, e: 1 }); out.push({ c: add(P[i], b, d), X: X2, Z: Z2, s, i, e: 2 }); X = X2; Z = Z2;
+    }
+    return out;
+  }
+  const CLAY_FRAME = (dir, side) => { const Y = unit(dir); let X = sub(side, Y.map(v => v * dot(side, Y))); if (len(X) < .05) X = sub([0, 0, 1], Y.map(v => v * Y[2])); X = unit(X); return [X, Y, cross(X, Y)]; };
+  const limb = (P, sizes, o = {}) => skin(rings(P, sizes, o), o);
+  // A section of the trunk, twelve points from the middle of the front round over the left side: w half width, f and b how far it reaches forward and back, keel: how much the middle of the front lies back (or stands out), arch: how far the spine lies in.
+  const chestRing = (w, f, b, keel = 0, arch = 0) => { const q = (d, k = .8) => { const S = (w + d) * k; return [clamp(S - d, w * .3, w * .75), clamp(S - w, d * .2, d * .75)]; }, [x1, z1] = q(f), [x2, z2] = q(b), g = w * .05; return [[g, f - keel], [x1, f], [w, z1], [w, -z2], [x2, -b], [g, -b + arch], [-g, -b + arch], [-x2, -b], [-w, -z2], [-w, z1], [-x1, f], [-g, f - keel]]; };
+  // rows: [place, half width, front, back, keel, arch, lean] from below upward; every ring lies across the line through the places, leaning with it.
+  const trunk = (rows, o) => { const P = rows.map(r => r[0]); return skin(rows.map((r, i) => { const Y = unit(lerp(unit(sub(P[min(P.length - 1, i + 1)], P[max(0, i - 1)])), [0, 1, 0], r[6] ?? .35)), X = unit(cross(Y, [0, 0, 1])), Z = cross(X, Y); return { c: P[i], X, Z, s: chestRing(...r.slice(1, 6)) }; }), o); };
+  window.BODY = { skin, limb, rings, trunk, oct, spin };
+})();

@@ -5,6 +5,7 @@ window.TOUR = g => {
   const COIN = 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v8M14.500 9.500c-3-2-6 1.500-2.500 2.500s2.500 4.500-2.500 2.500', STAR = I.bless, SKULL = CHART.ICON.hard, LOOK = 'M4 6h16v12H4zM4 7l8 6 8-6', pic = k => g.PIC()[k] || '', J = () => g.J, u = () => g.J.run;
   const FIREI = { rest: 'M4 18V8M4 14h16v4M20 14c0-3-2-4-5-4H9v4M6.500 11.500h.1', train: I.act, scout: I.hide, brew: I.pot }, HELPI = { bed: FIREI.rest, dress: I.cure, bless: I.bless, sword: I.act, word: I.word };
   const felled = () => store.get('felled') || {}, big = () => V.big(J());
+  const shutB = B => !!B.lock && !VAULT.marked(B.lock); // a foe nobody can reach yet
   let step = 'who', foe = 0, last = null, stage = '', cast = [], open1 = null, onMove = 0, late = 0;
 
   // ---------- a scene in the round ----------
@@ -20,7 +21,7 @@ window.TOUR = g => {
   // ---------- setting out ----------
   function draft() { const looks = store.get('looks') || {}, made = {}; for (const k in looks) if (BASE[k] && QUEST.mine(looks[k], k)) made[k] = looks[k]; const D = { ...QUEST.fresh('fighter'), lead: '', made, draft: 1, heroes: Object.fromEntries(Object.keys(BASE).map(k => [k, QUEST.fresh1(k, made[k])])) }; D.party = (Array.isArray(opt.trio) ? opt.trio.filter(k => BASE[k] && VAULT.open('cls', k)).slice(0, 3) : []); if (!D.party.length) D.party = ['fighter']; return D; }
   // What beating a boss brings, said before the choice.
-  const gives = id => { const S = OUTFIT.SPOILS[id], L = [S.set && !VAULT.has(S.set) && OUTFIT.SETS[S.set].n, S.cls && !VAULT.open('cls', S.cls) && `the ${BASE[S.cls].cls.toLowerCase()} class`, S.race && !VAULT.open('race', S.race) && `${PEOPLE.RACES[S.race].n.toLowerCase()} heroes`].filter(Boolean); return L.length ? `<p class="lv">First win gives: ${L.join(' and ')}.</p>` : ''; };
+  const gives = id => { const S = OUTFIT.SPOILS[id] || {}, L = [S.set && !VAULT.has(S.set) && OUTFIT.SETS[S.set].n, S.cls && !VAULT.open('cls', S.cls) && `the ${BASE[S.cls].cls.toLowerCase()} class`, S.race && !VAULT.open('race', S.race) && `${PEOPLE.RACES[S.race].n.toLowerCase()} heroes`].filter(Boolean); return L.length ? `<p class="lv">First win gives: ${L.join(' and ')}.</p>` : ''; };
   let shut1 = ''; // the locked class that was asked about
   function embark() {
     g.mode = 'embark'; if (!J() || !J().draft) { g.J = draft(); g.embody(); step = 'who'; last = J().party[0]; } const D = J(), P = D.party; panel.classList.remove('paper');
@@ -32,15 +33,16 @@ window.TOUR = g => {
       <div class="${VAULT.any ? 'three3' : 'two'}"><button class="btn" data-do="tlook" data-k="${last}">Change ${esc(hero1(last))}</button>${VAULT.any ? `<button class="btn" data-do="tmog" data-k="${last}">Transmog</button>` : ''}<button class="btn go" data-do="tfoe">Choose your foe</button></div>
       ${ONLINE.can ? '<button class="btn" data-do="online">Play together with friends</button>' : ''}${window.NINE_BOARDS ? `<button class="soft" style="min-height:36px" data-do="kind">${old && old.xp >= 0 ? `Continue the nine boards, ${old.won.length} won` : 'Play the nine boards instead'}</button>` : ''}`);
     } else {
-      const B = V.BIG[foe], plan = 0, n = felled()[B.id] || 0; scene('lair' + B.id, B.lair, plan, [[B.kind, 'foe', B.at[plan]]], { zoom: 1.3 });
+      const B = V.BIG[foe], plan = 0, n = felled()[B.id] || 0; shut = shutB(B); scene('lair' + B.id, B.lair, plan, [[B.kind, 'foe', B.at[plan]]], { zoom: 1.3 });
       put(`<div class="pick"><button class="ico" data-do="tturn" data-d="-1" aria-label="The foe before">${svg(I.l)}</button><div><h2>${B.name}</h2><p class="lv">${B.title}</p></div><button class="ico" data-do="tturn" data-d="1" aria-label="The next foe">${svg(I.r)}</button></div>
       <div class="dots" role="img" aria-label="Foe ${foe + 1} of ${V.BIG.length}">${V.BIG.map((b, i) => `<i class="${felled()[b.id] ? 'won' : ''} ${i === foe ? 'on' : ''}"></i>`).join('')}</div>
-      <p>${B.t}</p><p class="soft">${B.how}</p>${gives(B.id)}
-      <p><span class="skulls" role="img" aria-label="Danger ${B.toll} of 3">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= B.toll ? '' : 'no'}"><path d="${SKULL}"/></svg>`).join('')}</span> <span class="soft">On the way: ${B.hosts.map(h => V.HOSTS[h].n.toLowerCase()).join(', ')}.</span>${n ? ` <span class="felled">Beaten ${n === 1 ? 'once' : n + ' times'}.</span>` : ''}</p>
-      <div class="two"><button class="btn" data-do="tback">Back</button><button class="btn go" data-do="tgo">Set out</button></div>`);
+      <p>${B.t}</p>${shut ? `<p class="why">${svg(I.lock)}<span>Nobody knows the way there yet. ${B.how1}</span></p>` : `<p class="soft">${B.how}</p>${gives(B.id)}`}
+      <p><span class="skulls" role="img" aria-label="Danger ${B.toll} of 4">${[1, 2, 3, 4].map(i => `<svg viewBox="0 0 24 24" class="${i <= B.toll ? '' : 'no'}"><path d="${SKULL}"/></svg>`).join('')}</span> <span class="soft">On the way: ${B.hosts.map(h => V.HOSTS[h].n.toLowerCase()).join(', ')}.</span>${n ? ` <span class="felled">Beaten ${n === 1 ? 'once' : n + ' times'}.</span>` : ''}</p>
+      <div class="two"><button class="btn" data-do="tback">Back</button><button class="btn go" data-do="tgo" ${shut ? 'disabled' : ''}>Set out</button></div>`);
     }
   }
   function setOut() {
+    if (shutB(V.BIG[foe])) return;
     const D = J(), P = D.party; opt.trio = P.slice(); keep(); D.lead = P[0]; for (const k of Object.keys(D.heroes)) if (!P.includes(k)) { delete D.heroes[k]; delete D.made[k]; } if (D.made[D.lead]) { D.me = D.made[D.lead]; delete D.made[D.lead]; } delete D.draft; V.begin(D, V.BIG[foe].id); stage = ''; g.embody(); g.SFX.play('win'); g.keepJ(); g.title();
   }
 
@@ -96,10 +98,11 @@ window.TOUR = g => {
   // ---------- camps, merchants and towns ----------
   const NEWS = w => w.news.length ? `<ul class="news">${w.news.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
   function stop() {
+    const due = errands(); if (due) setTimeout(() => { if (g.mode === 'stop') sheet(`<h2>An errand is done</h2>${due}<button class="btn go" data-do="close">Done</button>`); }, 0);
     const w = u().now, n = V.node(J()), P = J().party; g.mode = 'stop'; panel.classList.remove('paper');
     if (w.t === 'camp') {
-      const SP = [[5, 4], [4, 6], [6, 6]]; scene('camp', 'camp', 1, P.map((k, i) => [k, 'hero', SP[i], () => g.heroSheet(k)]), { face: [1.57, -.5, -2.6], show: [[4, 4], [6, 6], [5, 5]], zoom: 1.35 });
-      return put(`<h2>${esc(n.name)}</h2>${band()}${w.did ? `<p>${esc(w.say)}</p><div class="two"><button class="btn" data-do="party">Party</button><button class="btn go" data-do="tleave">Break camp</button></div>` : `<p>The fire is lit. There is time for one thing before it gets light.</p><div class="who3">${Object.entries(V.FIRE).map(([k, F]) => { const off = F.off && F.off(J()); return `<button data-do="tcamp" data-k="${k}" ${off ? 'disabled' : ''}>${svg(FIREI[k])}<span class="grow"><b>${F.n}</b><small>${off || F.d}</small></span></button>`; }).join('')}</div>`}`);
+      const SP = [[5, 4], [4, 6], [6, 6]]; scene('camp', 'camp', 1, P.map((k, i) => [k, 'hero', SP[i], () => g.heroSheet(k)]).concat((w.folk || []).map((f, i) => [f.who, 'other', [[6, 3], [3, 4]][i], () => folk(i)])), { face: [1.57, -.5, -2.6].slice(0, P.length).concat(.9), show: [[4, 4], [6, 6], [5, 5]], zoom: 1.35 }); const Fc = w.folk || [], sits = Fc.map((f, i) => `<button data-do="tfolk" data-i="${i}"><img src="${pic(f.who)}" alt=""><span class="grow"><b>Somebody is sitting at your fire</b><small>${f.taken ? 'You have taken this on' : 'It has a scarf on, and it would like a word'}</small></span>${f.taken ? '' : '<span class="new">Job</span>'}</button>`).join('');
+      return put(`<h2>${esc(n.name)}</h2>${band()}${w.did ? `<p>${esc(w.say)}</p>${sits ? `<div class="who3">${sits}</div>` : ''}<div class="two"><button class="btn" data-do="party">Party</button><button class="btn go" data-do="tleave">Break camp</button></div>` : `<p>The fire is lit. There is time for one thing before it gets light.</p><div class="who3">${sits}${Object.entries(V.FIRE).map(([k, F]) => { const off = F.off && F.off(J()); return `<button data-do="tcamp" data-k="${k}" ${off ? 'disabled' : ''}>${svg(FIREI[k])}<span class="grow"><b>${F.n}</b><small>${off || F.d}</small></span></button>`; }).join('')}</div>`}`);
     }
     if (w.quiet) { scene('quiet', 'track', 0, P.map((k, i) => [k, 'hero', [[7, 5], [8, 4], [8, 6]][i]]), { show: [[5, 4], [8, 5]] }); return put(`<h2>${esc(n.name)}</h2><p>Nothing happens. It is so quiet that you find ${w.found === 'pot' ? 'a healing potion in the grass, unbroken' : `a purse in the grass with ${w.gold} gold in it`}, and nobody comes looking for it.</p><button class="btn go" data-do="tleave">Go on</button>`); }
     const F = w.folk || [], row = (k, t, d, x) => `<button data-do="${x}"><img src="${pic(k)}" alt=""><span class="grow"><b>${t}</b><small>${d}</small></span>`;
@@ -138,16 +141,23 @@ window.TOUR = g => {
     const S = G.S, r = V.settle(J(), S); ONLINE.quiet = 1; won(r); ONLINE.quiet = 0; ONLINE.ended(r); }
   // What the battle brought, for whoever is looking.
   function won(r) {
-    const S = G.S, B = big(); if (r.win && r.t === 'boss') { const f = felled(); f[B.id] = (f[B.id] || 0) + 1; store.set('felled', f); u().prize = VAULT.spoil(B.id); } g.keepJ(); g.SFX.play(r.win ? 'win' : 'lose'); card.dataset.lock = 1; if (u().over) return over();
+    const S = G.S, B = big(); let extra = r.win && r.last ? (VAULT.mark('elder') ? `<p class="lv">A new foe can be hunted: ${esc(V.BIG.find(b => b.lock === 'elder').name.replace(/^The /, 'the '))}. You will find it where you choose your foe.</p>` : '') + gift(VAULT.spoil(r.last)) : ''; extra += errands(); if (r.win && r.t === 'boss') { const f = felled(); f[B.id] = (f[B.id] || 0) + 1; store.set('felled', f); u().prize = VAULT.spoil(B.id); } g.keepJ(); g.SFX.play(r.win ? 'win' : 'lose'); card.dataset.lock = 1; if (u().over) return over(extra);
     const L = [r.found, r.item && ITEMS[r.item].n, ...r.chests].filter(Boolean);
     sheet(`<h2>Victory</h2><p>${esc(cap1(V.node(J()).name))} is quiet again after ${S.round} round${S.round > 1 ? 's' : ''}. ${r.xp ? r.xp + ' XP and ' : ''}${r.gold} gold.${r.fell.length ? ` ${r.fell.map(k => esc(hero1(k))).join(' and ')} fell, and ${r.fell.length > 1 ? 'get' : 'gets'} up again, badly hurt.` : ''}</p>${g.xpBar()}
     ${L.length ? `<p><b>Found:</b> ${L.map(esc).join(', ')}.</p>` : ''}${r.news.length ? `<ul class="news">${r.news.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${r.heard ? `<p class="gossip">${svg(CHART.ICON.rumour)}<span><b>Overheard.</b> Before it began, one of them was saying: "${esc(r.heard.t)}" It is marked on your map.</span></p>` : ''}${r.now > r.was ? g.risen(r.was, r.now) : ''}
-    ${J().pick ? `<h3>Choose one reward</h3><ul class="items">${J().pick.map(g.pickRow).join('')}</ul>` : '<button class="btn go" data-do="onward">Continue</button>'}`);
+    ${extra}${J().pick ? `<h3>Choose one reward</h3><ul class="items">${J().pick.map(g.pickRow).join('')}</ul>` : '<button class="btn go" data-do="onward">Continue</button>'}`);
   }
-  const epilogue = () => { const X = u().w && WORLD.report(J()); return X && X.known && X.end && X.end !== 'cold' ? `<p class="soft">${esc(X.n)}: ${esc(X.now)}</p>` : ''; };
-  function over() {
-    const R = u(), B = big(), won = R.over === 'won', n = V.node(J()), by = won ? '' : R.over === 'left' ? 'You turn back, and the road goes on without you.' : n.t === 'boss' ? `${B.name} is still there in the morning. You are not.` : `It ends at ${n.name.replace(/^The /, 'the ')}, ${R.rows + 1 - R.path.length} stop${R.rows + 1 - R.path.length === 1 ? '' : 's'} short of ${B.name.replace(/^The /, 'the ')}.`; card.dataset.lock = 1; g.mode = 'over';
-    sheet(`<img class="bigface ${won ? '' : 'lost'}" src="${pic(B.kind)}" alt=""><h2 style="text-align:center">${won ? `${B.name} is beaten` : 'The adventure ends here'}</h2><p>${won ? B.won : by}</p>${epilogue()}${won ? g.W.prize(R.prize || { id: B.id }, ONLINE.own || J().party[0]) : ''}<div class="tally"><div><b>${R.path.length}</b>stops</div><div><b>${R.kills}</b>foes beaten</div><div><b>${R.jobs.filter(j => j.done).length}</b>jobs done</div><div><b>${R.sprung}</b>caught in traps</div></div><div class="row" style="justify-content:center">${J().party.map(k => `<img class="face" src="${pic(k)}" alt="${esc(hero1(k))}">`).join('')}<p class="grow">Level ${g.lv()}, with ${J().gold} gold.</p></div><button class="btn go" data-do="tnew">${ONLINE.on ? 'Back to the tavern' : 'New adventure'}</button>`);
+  const epilogue = () => { const X = u().w && WORLD.report(J()); if (X && X.known && !X.end && u().w.st === 3 && u().w.ev === 'mind') return `<p class="soft">${esc(X.n)}: ${esc(X.now)}</p>`; return X && X.known && X.end && X.end !== 'cold' ? `<p class="soft">${esc(X.n)}: ${esc(X.now)}</p>` : ''; };
+  // A reward as a card. Nothing when it is not new.
+  const gift = r => r && (r.set || r.cls && BASE[r.cls] || r.race && PEOPLE.RACES[r.race]) ? g.W.prize(r, ONLINE.own || J().party[0]) : '';
+  // Errands for the Hushkin that are done go into the player's own collection, once each.
+  function errands() {
+    let n = 0; for (const j of u().jobs) if (j.keep && j.done && VAULT.mark('q:' + j.keep)) n++; if (!n) return ''; const had = VAULT.list('q:').length, all = WORLD.NEED;
+    return `<p class="lv">${had >= all ? 'The Hushkin has run out of errands.' : `The Hushkin is pleased, as far as anyone can tell. That is ${had} of ${all} errands.`}</p>${had >= all ? gift(VAULT.spoil('keeper')) : ''}`;
+  }
+  function over(extra = '') {
+    const R = u(), B = big(), won = R.over === 'won', n = V.node(J()), by = won ? '' : R.over === 'left' ? 'You turn back, and the road goes on without you.' : n.t === 'boss' ? `${B.name} is still there in the morning. You are not.` : `It ends at ${n.name.replace(/^The /, 'the ')}, ${n.r >= R.rows ? 'in sight' : `${R.rows - n.r} stop${R.rows - n.r === 1 ? '' : 's'} short`} of ${B.name.replace(/^The /, 'the ')}.`; card.dataset.lock = 1; g.mode = 'over';
+    sheet(`<img class="bigface ${won ? '' : 'lost'}" src="${pic(B.kind)}" alt=""><h2 style="text-align:center">${won ? `${B.name} is beaten` : 'The adventure ends here'}</h2><p>${won ? B.won : by}</p>${epilogue()}${extra}${won && OUTFIT.SPOILS[B.id] ? g.W.prize(R.prize || { id: B.id }, ONLINE.own || J().party[0]) : ''}<div class="tally"><div><b>${R.path.length}</b>stops</div><div><b>${R.kills}</b>foes beaten</div><div><b>${R.jobs.filter(j => j.done).length}</b>jobs done</div><div><b>${R.sprung}</b>caught in traps</div></div><div class="row" style="justify-content:center">${J().party.map(k => `<img class="face" src="${pic(k)}" alt="${esc(hero1(k))}">`).join('')}<p class="grow">Level ${g.lv()}, with ${J().gold} gold.</p></div><button class="btn go" data-do="tnew">${ONLINE.on ? 'Back to the tavern' : 'New adventure'}</button>`);
   }
   // ---------- which screen now ----------
   function show() {
@@ -162,7 +172,7 @@ window.TOUR = g => {
   const act = {
     tnews: () => news(), tshow: b => { const id = +b.dataset.i; g.close(); CHART.sel = id; CHART.draw(); chart1(); CHART.scroll(true, id); }, tword: () => heard(), theard: () => { ONLINE.told(u().w.tell[0]); if (!ONLINE.guest) { u().w.tell.shift(); g.keepJ(); } delete card.dataset.lock; g.close(); if (g.mode === 'chart') tidings(); },
     tmog: b => g.W.looks(b.dataset.k, () => { delete card.dataset.lock; g.close(); }), tpick: b => { const k = b.dataset.k; if (!VAULT.open('cls', k)) { shut1 = k; return embark(); } shut1 = ''; const P = J().party, i = P.indexOf(k); if (i >= 0 && last !== k) last = k; else if (i >= 0) { if (P.length > 1) { P.splice(i, 1); last = P[P.length - 1]; } } else { if (P.length === 3) P.pop(); P.push(k); last = k; } embark(); const n = panel.querySelector(`[data-k=${k}]`); n && n.focus({ preventScroll: true }); },
-    tlook: b => MAKER.edit(J(), b.dataset.k, me => { store.set('looks', { ...store.get('looks'), [me.kind]: me }); g.embody(); stage = ''; embark(); }), tfoe: () => { step = 'foe'; const f = felled(), i = V.BIG.findIndex(b => !f[b.id]); foe = i < 0 ? 0 : i; embark(); }, tback: () => { step = 'who'; embark(); }, tturn: b => { foe = (foe + +b.dataset.d + V.BIG.length) % V.BIG.length; embark(); }, tgo: setOut,
+    tlook: b => MAKER.edit(J(), b.dataset.k, me => { store.set('looks', { ...store.get('looks'), [me.kind]: me }); g.embody(); stage = ''; embark(); }), tfoe: () => { step = 'foe'; const f = felled(), i = V.BIG.findIndex(b => !f[b.id] && !shutB(b)); foe = i < 0 ? 0 : i; embark(); }, tback: () => { step = 'who'; embark(); }, tturn: b => { foe = (foe + +b.dataset.d + V.BIG.length) % V.BIG.length; embark(); }, tgo: setOut,
     tmove: () => move(), tfight: () => fight(), tjobs: () => jobs(), tcamp: b => { if (V.camp(J(), b.dataset.k)) { g.SFX.play('heal'); g.keepJ(); stop(); g.growth(); } }, tleave: () => { V.leave(J()); g.keepJ(); stage = ''; g.title(); }, tshop: b => shop(+b.dataset.i), tfolk: b => folk(+b.dataset.i),
     tbuy: b => { if (V.buy(J(), u().now.shops[open1], b.dataset.i)) { g.SFX.play('heal'); g.keepJ(); } shop(open1); }, tsell: b => { QUEST.sell(J(), b.dataset.i); V.state(J()); g.keepJ(); shop(open1); }, ttake: b => { V.take(J(), u().now.folk[+b.dataset.i]); g.SFX.play('heal'); g.keepJ(); g.close(); },
     tdrink: b => { if (V.drink(J(), b.dataset.k)) g.SFX.play('heal'); g.keepJ(); party(); }, tcure: b => { if (V.cure(J(), b.dataset.k)) g.SFX.play('holy'); g.keepJ(); party(); }, tnew: () => { u().seen = 1; g.keepJ(); g.lockEnd(); stage = ''; g.title(); },

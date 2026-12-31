@@ -5,7 +5,7 @@ window.VFX = function (T, { scene, tween, wait, calm, eye }) {
   // For each kind of magic: its heart, its body, its edge and its glow.
   const KIND = {
     fire: ['#fff0b4', '#ff9a24', '#e2431a', '#ff7a1e'], cold: ['#f4fdff', '#8fdcff', '#3f97dd', '#7fd6ff'], lightning: ['#ffffff', '#b4dcff', '#5f7dff', '#8fb8ff'], acid: ['#f2ffae', '#b4e633', '#5c9a1c', '#a8e032'], poison: ['#dcf7a0', '#7fbf36', '#47752a', '#86c53a'],
-    radiant: ['#fffbe2', '#ffd45e', '#e2992a', '#ffd870'], force: ['#f3ecff', '#a992ff', '#6049dc', '#9a86ff'], thunder: ['#f4f0ff', '#b7a6f2', '#6a5aa8', '#a797ff'], necrotic: ['#eeffb8', '#93e03c', '#2c1c40', '#8fe03a'], heal: ['#f0fff6', '#62e8b6', '#24a884', '#5ff0c0'], curse: ['#f4d2ff', '#b063e0', '#562a80', '#b46af0'], nature: ['#f0ffc8', '#9ed052', '#4f7f30', '#a4d65a'], mist: ['#ffffff', '#d3c6f7', '#9684d4', '#c9b4ff'],
+    radiant: ['#fffbe2', '#ffd45e', '#e2992a', '#ffd870'], force: ['#f3ecff', '#a992ff', '#6049dc', '#9a86ff'], thunder: ['#f4f0ff', '#b7a6f2', '#6a5aa8', '#a797ff'], necrotic: ['#eeffb8', '#93e03c', '#2c1c40', '#8fe03a'], heal: ['#f0fff6', '#62e8b6', '#24a884', '#5ff0c0'], psychic: ['#ffe6fb', '#f07ad8', '#7a2f9a', '#ee72d6'], curse: ['#f4d2ff', '#b063e0', '#562a80', '#b46af0'], nature: ['#f0ffc8', '#9ed052', '#4f7f30', '#a4d65a'], mist: ['#ffffff', '#d3c6f7', '#9684d4', '#c9b4ff'],
     steel: ['#fffdf4', '#f1e4c2', '#a8946a', '#ffe9b4'], gold: ['#fffce6', '#ffd24a', '#e88a1c', '#ffc23e'], blood: ['#fff0e4', '#ff6242', '#96202a', '#ff4a34']
   }, HUE = {}; for (const k in KIND) HUE[k] = KIND[k].map(c => new T.Color(c)); HUE.smoke = ['#8b7f76', '#5d534d', '#3f3835', '#000'].map(c => new T.Color(c)); HUE.earth = ['#c9b796', '#8f7a5c', '#6a5842', '#000'].map(c => new T.Color(c));
   const hue = k => HUE[k] || HUE.force, any = L => L[random() * L.length | 0];
@@ -46,7 +46,7 @@ window.VFX = function (T, { scene, tween, wait, calm, eye }) {
   let dim = 0, dimTo = 0, shake = 0; const charges = new Set();
   // hand, foot: functions that give the places now. power: 1 for a cantrip, up to about 3.
   function begin(kind, hand, foot, power = 1) {
-    const H = hue(kind), c = { kind, t: 0, hand, foot, power, on: true, owed: 0, zap: 0 }, dark = kind === 'necrotic' || kind === 'curse', p = hand();
+    const H = hue(kind), c = { kind, t: 0, hand, foot, power, on: true, owed: 0, zap: 0 }, dark = kind === 'necrotic' || kind === 'curse' || kind === 'psychic', p = hand();
     c.core = thing('ico', H[dark ? 2 : 0], { p, s: .01, order: 5 }); c.shell = thing('ico', H[1], { p, s: .01, a: .5, order: 6 }); c.glow = thing('glow', H[3], { p, s: .01, a: .8 }); c.rune = thing('rune', H[1], { p: foot().setY(foot().y + .09), s: .01, a: .95, order: 1 }); c.disc = thing('glow', H[3], { p, a: 0 });
     // Shards that circle the heart for as long as it holds.
     const n = 3 + Math.round(power * 2); for (let i = 0; i < n; i++) emit({ p, s: [.03, .09, .03], c: [H[0], H[1]], until: () => !c.on, fn: s => { const a = i / n * TAU + c.t * (4 + c.t * 1.5), r = c.size * 2.1 + .08, h = c.hand(); s.p.set(h.x + sin(a) * r, h.y + sin(a * 2 + i) * r * .45, h.z + cos(a) * r); s.q.setFromUnitVectors(UP, new V3(cos(a), .25, -sin(a)).normalize()); } });
@@ -77,7 +77,7 @@ window.VFX = function (T, { scene, tween, wait, calm, eye }) {
     if (o.star) for (let i = 0; i < 3; i++) emit({ p, s: [.05, .2, .05], c: [hue(o.star)[0], hue(o.star)[1]], dir: 'v', until: () => !on, fn: e => { const a = e.t * 17 + i * TAU / 3, n = new V3(-dir.z, 0, dir.x).normalize(), b = at.clone().addScaledVector(n, cos(a) * .38).add(UP.clone().multiplyScalar(sin(a) * .38)); e.v.copy(b).sub(e.p); e.p.copy(b); trail(b, dir, o.star, 0); } });
     if (kind === 'cold') { part([.085, .42, .085], 0, [H[0], H[1]], 9); part([.13, .2, .13], .26, [H[1], H[1]], -7); }
     else if (kind === 'radiant') { part([.07, .5, .07], 0, [H[0], H[0]], 12); part([.24, .05, .24], .1, [H[1], H[1]], 12); }
-    else if (kind === 'force' || kind === 'curse' || kind === 'mist') { part([.075, .26, .075], 0, [H[0], H[1]], 10); part([.13, .1, .13], .16, [H[1], H[2]], -10); }
+    else if (kind === 'force' || kind === 'curse' || kind === 'psychic' || kind === 'mist') { part([.075, .26, .075], 0, [H[0], H[1]], 10); part([.13, .1, .13], .16, [H[1], H[2]], -10); }
     else if (kind === 'acid' || kind === 'poison') { part([.17, .2, .17], 0, [H[1], H[1]], 6); part([.1, .12, .1], .22, [H[0], H[0]], 6); }
     else if (kind === 'necrotic') { part([.17, .22, .17], 0, [H[2], H[2]], 7); part([.09, .4, .09], .2, [H[1], H[1]], -7); }
     else { part([.16, .26, .16], 0, [H[0], H[0]], 8); part([.22, .4, .22], .2, [H[1], H[1]], -8); part([.13, .55, .13], .46, [H[2], H[2]], 5); }
@@ -157,7 +157,7 @@ window.VFX = function (T, { scene, tween, wait, calm, eye }) {
     else if (kind === 'lightning') { for (let i = 0; i < 4 * n; i++) { const e = g.clone().add(around(rnd(1.1, .5), .05)); bolt(p, e, kind, 200, .026); } spray(p, kind, 14 * n, { v: 4 }); }
     else if (kind === 'acid' || kind === 'poison') { spray(p, kind, 18 * n, { up: 1.4, s: .07, g: 8 }); smoke(g, 6, .4, kind); wave(g, kind, .75, 600, 'ring', 2); }
     else if (kind === 'radiant') { wave(g, kind, 1.1); for (let i = 0; i < 12 * n; i++) emit({ p: g.clone().add(around(rnd(.55, .15), .1)), v: new V3(0, rnd(2.6, 1), 0), drag: 1, s: [.028, .1, .028], dir: UP, life: rnd(.8, .4), c: [H[0], H[1]] }); spray(p, kind, 8 * n); }
-    else if (kind === 'necrotic' || kind === 'curse') { for (let i = 0; i < 18 * n; i++) { const o = ball(rnd(1, .55)), a = rnd(3, 1.5); emit({ p: p.clone().add(o), life: rnd(.55, .3), s: [.045, .14, .045], dir: 'v', c: [H[1], H[2]], fn: (s, k) => { const q = o.clone().applyAxisAngle(UP, a * k).multiplyScalar(1 - k * .92).add(p); s.v.copy(q).sub(s.p); s.p.copy(q); } }); } smoke(p, 3, .2, kind); }
+    else if (kind === 'necrotic' || kind === 'curse' || kind === 'psychic') { for (let i = 0; i < 18 * n; i++) { const o = ball(rnd(1, .55)), a = rnd(3, 1.5); emit({ p: p.clone().add(o), life: rnd(.55, .3), s: [.045, .14, .045], dir: 'v', c: [H[1], H[2]], fn: (s, k) => { const q = o.clone().applyAxisAngle(UP, a * k).multiplyScalar(1 - k * .92).add(p); s.v.copy(q).sub(s.p); s.p.copy(q); } }); } smoke(p, 3, .2, kind); }
     else if (kind === 'thunder') { wave(g, kind, 1.3, 360); wave(g, kind, .8, 520, 'thin', 0); chunks(g, 7 * n, .5); spray(p, kind, 8 * n); }
     else { spray(p, kind, 16 * n, { v: 3.4, g: 2 }); wave(g, kind, .85, 320, 'thin'); }
   }

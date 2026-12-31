@@ -42,14 +42,15 @@
     const fits = (n, t) => !(STOP.includes(t) && (from(n).some(m => STOP.includes(m.t)) || N.some(m => n.to.includes(m.id) && STOP.includes(m.t)))) && !(['raid', 'hard'].includes(t) && n.r < 3) && !(t === 'raid' && from(n).some(m => m.t === 'raid')) && !(t === 'event' && from(n).some(m => m.t === 'event'));
     mix(row(4)).forEach((n, i) => { n.t = i === 0 ? 'town' : i === 1 ? 'shop' : rnd(['town', 'shop', 'camp']); });
     { const L = mix(row(7)); L.forEach((n, i) => { n.t = i === 0 ? 'raid' : i === 1 ? 'hard' : rnd(['raid', 'hard', 'fight']); }); } { const L = mix(N.filter(n => n.r === 3 || n.r === 5)); L.slice(0, 2).forEach((n, i) => { n.t = i ? 'raid' : rnd(['raid', 'hard']); }); }
-    for (const n of N) if (!n.t) { const bag = n.r < 3 ? ['fight', 'fight', 'event', 'event', 'shop'] : ['fight', 'fight', 'fight', 'event', 'event', 'shop', 'camp', 'town', 'hard'], ok = bag.filter(t => fits(n, t)); n.t = rnd(ok.length ? ok : ['fight']); }
+    for (const n of N) if (!n.t) { const bag = n.r < 3 ? ['fight', 'fight', 'event', 'event', 'shop'] : ['fight', 'fight', 'fight', 'event', 'event', 'shop', 'camp', 'town', 'hard', ...(B.deep ? ['raid', 'hard', 'hard'] : [])], ok = bag.filter(t => fits(n, t)); n.t = rnd(ok.length ? ok : ['fight']); }
     const used = {}, name = (k, L) => { const u = used[k] ||= [], f = L.filter(x => !u.includes(x)), v = rnd(f.length ? f : L); u.push(v); return v; }, other = Object.keys(HOSTS).filter(h => !B.hosts.includes(h) && !HOSTS[h].world);
+    const nm = (n, k) => (B.names && n.r > 3 ? B.names : NAMES)[k];
     for (const n of N) {
       n.dx = +(Math.random() * .5 - .25).toFixed(2); n.dy = +(Math.random() * .36 - .18).toFixed(2); if (['fight', 'hard', 'raid'].includes(n.t)) n.host = chance(n.r > 5 ? .75 : .5) ? rnd(B.hosts) : rnd(other);
-      if (n.t === 'fight') { n.b = rnd(['track', 'ford', 'camp', 'hill']); n.plan = root.DATA.draw(board(n.b)); n.name = name('f' + n.b, NAMES.fight[n.b]); }
-      else if (n.t === 'hard') { n.b = name('h', Object.keys(NAMES.hard).filter(b => b !== B.lair && (n.r > 4 || !['castle', 'warrens', 'roost'].includes(b)))); n.plan = root.DATA.draw(board(n.b)); n.name = NAMES.hard[n.b]; }
-      else if (n.t === 'raid') { n.b = name('r', ['dungeon', 'ruin', 'fort']); n.plan = root.DATA.draw(board(n.b)); n.name = name('r' + n.b, NAMES.raid[n.b]); }
-      else if (n.t === 'shop') { n.who = rnd(Object.keys(TRADE)); n.name = TRADE[n.who].n; } else n.name = name(n.t, NAMES[n.t]);
+      if (n.t === 'fight') { n.b = rnd(Object.keys(nm(n, 'fight'))); n.plan = root.DATA.draw(board(n.b)); n.name = name('f' + n.b, nm(n, 'fight')[n.b]); }
+      else if (n.t === 'hard') { n.b = name('h', Object.keys(nm(n, 'hard')).filter(b => b !== B.lair && (n.r > 4 || !['castle', 'warrens', 'roost'].includes(b)))); n.plan = root.DATA.draw(board(n.b)); n.name = nm(n, 'hard')[n.b]; }
+      else if (n.t === 'raid') { n.b = name('r', ['dungeon', 'ruin', 'fort']); n.plan = root.DATA.draw(board(n.b)); n.name = name('r' + n.b, nm(n, 'raid')[n.b]); }
+      else if (n.t === 'shop') { n.who = rnd(Object.keys(TRADE)); n.name = TRADE[n.who].n; } else n.name = name(n.t, nm(n, n.t));
     }
     const lair = { id: ROWS * COLS, r: ROWS, c: (COLS - 1) / 2, dx: 0, dy: 0, t: 'boss', to: [], b: B.lair, plan: root.DATA.draw(board(B.lair)), name: B.place, host: B.hosts[0] }; for (const n of row(ROWS - 1)) n.to = [lair.id]; N.push(lair); return N;
   }
@@ -79,7 +80,7 @@
   const TUNE = { all: 1, fight: .66, hard: .88, raid: .5, boss: .34 };
   const depth = J => { const n = node(J); return n ? n.r : 0; }, pace = d => Math.min(5, 1 + d * .4), gap = L => L >= MAX ? 0 : XP[L] - XP[L - 1];
   const might = (k, L) => R.might(build(k, L, {})), share = L => R.SHARE[L];
-  function want(J, d = depth(J)) { const L = pace(d), a = Math.floor(L), z = Math.min(5, a + 1), f = L - a, n = J.party.length, at = l => J.party.reduce((s, k) => s + might(k, l), 0) * share(l); return (at(a) * (1 - f) + at(z) * f) * (n === 1 ? .8 : n === 2 ? .95 : 1) * TUNE.all; }
+  function want(J, d = depth(J)) { const L = pace(d), a = Math.floor(L), z = Math.min(5, a + 1), f = L - a, n = J.party.length, deep = BIG.find(b => b.id === J.run.big).deep || 1, at = l => J.party.reduce((s, k) => s + might(k, l), 0) * share(l); return (at(a) * (1 - f) + at(z) * f) * (n === 1 ? .8 : n === 2 ? .95 : 1) * TUNE.all * deep; }
   const trapSet = (L, lv, n) => mix(L).slice(0, n).map(s => { const k = rnd(s.den == null ? ['pit', 'dart', 'fire', 'net', 'rune'] : ['pit', 'pit', 'dart', 'fire', 'fire', 'net', 'rune', 'bell']); return { t: s.t, k, den: s.den ?? null, dc: 12 + (Math.random() * 6 | 0), sdc: 11 + (lv >> 1), dmg: HURT[lv] }; });
   // What a battle at this stop needs to start. Fixed once the party arrives, so leaving and coming back changes nothing.
   // How well a stop is watched, 0 to 3. The map tells the player.
@@ -87,14 +88,19 @@
   function muster(J) {
     const n = node(J), bi = board(n.b), B = root.DATA.use(bi, n.plan), H = HOSTS[n.host], W = want(J), P = J.party.length, lv = Math.round(pace(n.r)), M = { party: J.party.map(k => Q.sheet(J, k)), recruit: null, pots: J.pots, chest: false, ...Q.boons(J, true), sore: [], state: state(J), run: n.t, wary: watchful(n) }, pot = J.run.jobs.find(j => j.k === 'escort' && !j.done && !j.lost); if (pot) M.allies.push({ kind: pot.kind, name: pot.name, tough: 1.4 });
     const g = new root.RULES.Game(); g.load(bi); const id = ([r, c]) => r * B.W + c;
-    if (n.t === 'fight') { const o = R.buy(J, { pool: H.pool, want: W * TUNE.fight }), L = R.lay(bi, o.foes, chance(.18) ? 'ring' : 'ahead'); Object.assign(M, { foes: L.foes, starts: L.starts, grit: o.grit, goal: { type: 'all' } }); if (chance(.35)) M.traps = trapSet(openGround(g, [...L.starts.map(id), ...L.foes.map(f => f[1] * B.W + f[2])]).map(t => ({ t })), lv, 1 + (Math.random() * 2 | 0)); }
-    if (n.t === 'hard') { const o = R.buy(J, { pool: H.pool, lead: H.lead, want: W * TUNE.hard, few: Math.ceil(P * 1.7) + 2 }), F = B.foes.slice(0, Math.max(o.foes.length, 1)), S = (B.start || START), more = openGround(g, S.map(id)).filter(t => S.every(s => g.dist(t, id(s)) > 8) && !F.some(f => id([f[1], f[2]]) === t)); Object.assign(M, { foes: o.foes.map((k, i) => { const f = F[i]; if (f) return [k, f[1], f[2], 0, f[4] || 0]; const t = more.splice(Math.random() * more.length | 0, 1)[0]; return t == null ? null : [k, g.tiles[t].row, g.tiles[t].col, 0]; }).filter(Boolean), grit: o.grit, goal: { type: 'all' } }); M.traps = trapSet(openGround(g, [...S.map(id), ...M.foes.map(f => f[1] * B.W + f[2])]).map(t => ({ t })), lv, 1 + (Math.random() * 3 | 0)); }
-    if (n.t === 'raid') {
-      const foes = []; let grit = 0, k = 0; for (const [den, r] of [[2, .8], [1, .9], [0, 1.1]]) { const spots = mix(B.spots.filter(s => s.den === den)), o = R.buy(J, { pool: H.pool, ...(den ? {} : { lead: H.lead }), want: W * TUNE.raid * r, few: den ? spots.length : spots.length + 1 }); grit += o.grit; k++; let L = o.foes.slice(); if (!den) { const m = L.shift(); foes.push([m, ...B.boss, 0, 1, rnd(MASTER[n.host]), 1, 0]); } const bow = L.filter(x => FOES[x].atk.some(a => a.range > 10)), rest = L.filter(x => !bow.includes(x)), up = spots.filter(s => s.high), flat = spots.filter(s => !s.high); for (const x of [...bow, ...rest]) { const s = bow.includes(x) && up.length ? up.pop() : flat.length ? flat.pop() : up.pop(); if (s) foes.push([x, ...s.at, 0, 1, null, 0, den]); } }
+    // One great foe and a few guards.
+    const last = (X, at, spots, pool, k) => { const o = R.buy(J, { pool, want: W * k, few: P + 1 }), F = spots.slice(0, o.foes.length); Object.assign(M, { foes: [[X.kind, ...at, 0, 0, X.name, 1], ...o.foes.slice(0, F.length).map((k, i) => [k, ...F[i], 0])], grit: o.grit, tough: [.5, .78, 1.05][P - 1], soft: P === 1 ? 1 : 0, goal: { type: 'leader', n: X.name } }); };
+    if (n.t === 'fight') { const o = R.buy(J, { pool: H.pool, want: W * TUNE.fight }), L = R.lay(bi, o.foes, B.mid && chance(.18) ? 'ring' : 'ahead', 0, B.mid ? {} : { zone: [0, Math.min(...(B.start || START).map(p => p[0])) - 4] }); Object.assign(M, { foes: L.foes, starts: L.starts, grit: o.grit, goal: { type: 'all' } }); if (chance(.35)) M.traps = trapSet(openGround(g, [...L.starts.map(id), ...L.foes.map(f => f[1] * B.W + f[2])]).map(t => ({ t })), lv, 1 + (Math.random() * 2 | 0)); }
+    if (n.t === 'hard' && n.last) last(n.last, [...B.boss], B.spots.filter(s => !s.den).map(s => s.at), H.pool, TUNE.boss * .9);
+    else if (n.t === 'hard') { const o = R.buy(J, { pool: H.pool, lead: H.lead, want: W * TUNE.hard, few: Math.ceil(P * 1.7) + 2 }), F = B.foes.slice(0, Math.max(o.foes.length, 1)), S = (B.start || START), more = openGround(g, S.map(id)).filter(t => S.every(s => g.dist(t, id(s)) > 8) && !F.some(f => id([f[1], f[2]]) === t)); Object.assign(M, { foes: o.foes.map((k, i) => { const f = F[i]; if (f) return [k, f[1], f[2], 0, f[4] || 0]; const t = more.splice(Math.random() * more.length | 0, 1)[0]; return t == null ? null : [k, g.tiles[t].row, g.tiles[t].col, 0]; }).filter(Boolean), grit: o.grit, goal: { type: 'all' } }); M.traps = trapSet(openGround(g, [...S.map(id), ...M.foes.map(f => f[1] * B.W + f[2])]).map(t => ({ t })), lv, 1 + (Math.random() * 3 | 0)); }
+    if (n.t === 'raid' || n.t === 'boss' && B.raid) {
+      const X = n.t === 'boss' && big(J); // the great foe may have a whole dungeon round it
+      const foes = []; let grit = 0, k = 0; for (const [den, r] of X ? [[2, .6], [1, .65], [0, .5]] : [[2, .8], [1, .9], [0, 1.1]]) { const spots = mix(B.spots.filter(s => s.den === den)), o = R.buy(J, { pool: X ? HOSTS[X.hosts[0]].pool : H.pool, ...(den || X ? {} : { lead: H.lead }), want: W * TUNE.raid * r * (X && !den && W0() ? W0().few(J) : 1), few: den ? spots.length : spots.length + 1 }); grit += o.grit; k++; let L = o.foes.slice(); if (!den) { const m = X ? X.kind : L.shift(); foes.push([m, ...B.boss, 0, 1, X ? X.name : rnd(MASTER[n.host] || H.masters), 1, 0]); } const bow = L.filter(x => FOES[x].atk.some(a => a.range > 10)), rest = L.filter(x => !bow.includes(x)), up = spots.filter(s => s.high), flat = spots.filter(s => !s.high); for (const x of [...bow, ...rest]) { const s = bow.includes(x) && up.length ? up.pop() : flat.length ? flat.pop() : up.pop(); if (s) foes.push([x, ...s.at, 0, 1, null, 0, den]); } }
       Object.assign(M, { foes, grit: grit / k, goal: { type: 'leader', n: foes.find(f => f[6])[5] }, quiet: 1, traps: trapSet(B.traps.map(t => ({ t: id(t.at), den: t.den })), lv, 4 + (Math.random() * 3 | 0)) });
-      M.boxes = [...B.caches.map(c => ({ t: id(c), o: 0, ...rnd([{ gold: 15 + n.r * 6 }, { gold: 20 + n.r * 8 }, { pot: 1 }]) })), { t: id(B.big), o: 0, big: 1, gold: 60 + n.r * 22, item: loot(J, tier(n.r)) }].map(b => ({ ...b, say: b.item ? ITEMS[b.item].n : b.pot ? 'A healing potion' : b.gold + ' gold' }));
+      if (X) { Object.assign(M, { tough: [.5, .78, 1.05][P - 1], soft: P === 1 ? 1 : 0 }); if (W0()) W0().arm(J, M); }
+      else M.boxes = [...B.caches.map(c => ({ t: id(c), o: 0, ...rnd([{ gold: 15 + n.r * 6 }, { gold: 20 + n.r * 8 }, { pot: 1 }]) })), { t: id(B.big), o: 0, big: 1, gold: 60 + n.r * 22, item: loot(J, tier(n.r)) }].map(b => ({ ...b, say: b.item ? ITEMS[b.item].n : b.pot ? 'A healing potion' : b.gold + ' gold' }));
     }
-    if (n.t === 'boss') {
+    if (n.t === 'boss' && !B.raid) {
       const X = big(J), at = X.at[B.plan] || X.at[0], o = R.buy(J, { pool: HOSTS[X.hosts[0]].pool, want: W * TUNE.boss * (W0() ? W0().few(J) : 1), few: P + 1 }), F = B.foes.filter(f => g.dist(id([f[1], f[2]]), id(at)) > 0).slice(0, o.foes.length);
       Object.assign(M, { foes: [[X.kind, ...at, 0, 0, X.name, 1], ...o.foes.slice(0, F.length).map((k, i) => [k, F[i][1], F[i][2], 0])], grit: o.grit, tough: [.5, .78, 1.05][P - 1], soft: P === 1 ? 1 : 0, goal: { type: 'leader', n: X.name } }); if (W0()) W0().arm(J, M);
     }
@@ -118,6 +124,7 @@
     const n = node(J), fell = carry(J, S), win = S.over === 'win'; J.next = {}; if (!win) { J.run.over = 'lost'; J.t = Date.now(); return { win, fell }; } const G = { win, fell, chests: [], news: J.run.news || [], t: n.t, was: Q.lv(J) }; delete J.run.news;
     const P = PAY[n.t]; Object.assign(G, learn(J, P[0])); G.gold = purse(J, P[1]); J.gold += G.gold; for (const b of S.boxes || []) if (b.o) { if (b.gold) J.gold += b.gold; if (b.pot) J.pots += b.pot; if (b.item) J.bag.push(b.item); G.chests.push(b.say); }
     if (n.t === 'boss') { J.run.over = 'won'; J.t = Date.now(); return G; }
+    if (n.last) { G.last = n.last.kind; if (W0()) W0().fell(J); mend(J, .35); slotsBack(J, .5); } // the lair is still to come
     if (n.t === 'fight') { if (chance(.3)) { J.pots++; G.found = 'A healing potion'; } else if (chance(.3)) { const i = loot(J, tier(n.r)); if (i) { J.bag.push(i); G.item = i; } } } else { const L = Q.offers(J, tier(n.r)); if (L.length) J.pick = L; else { J.pots += 2; G.found = 'Two healing potions'; } }
     breath(J); J.run.now = { ...J.run.now, done: 1 }; G.now = Q.lv(J); if (W0() && n.host && W0().talks(n.host) && chance(S.units.some(u => u.snuck) ? .5 : .25)) G.heard = W0().hear(J, 'foe'); state(J); J.t = Date.now(); return G;
   }
@@ -142,7 +149,7 @@
   function take(J, job) { if (J.run.jobs.filter(j => !j.done && !j.lost).length >= 3) return false; J.run.jobs.push({ ...job, had: 0, from: J.run.at }); job.taken = 1; return true; }
   function pay(J, j) { j.done = 1; const L = learn(J, j.pay.f, j.pay.d); J.gold += j.pay.gold; let item = null; if (j.pay.item) { item = loot(J, tier(depth(J))); if (item) J.bag.push(item); } return `${j.t}: done. ${L.xp ? L.xp + ' XP and ' : ''}${j.pay.gold} gold${item ? ', and ' + ITEMS[item].n : ''}.`; }
   function tally(J, S, dead, fell) {
-    const out = [], t = J.run.now && node(J).t; for (const j of J.run.jobs) { if (j.done || j.lost) continue; if (j.k === 'hunt') { j.had = Math.min(j.n, j.had + dead.filter(u => j.kinds.includes(u.kind)).length); if (j.had >= j.n) out.push(pay(J, j)); } if (j.k === 'clean' && !fell.length) out.push(pay(J, j)); if (j.k === 'sprung' && S.sprung) out.push(pay(J, j)); if (j.k === 'relic' && t === 'raid') out.push(pay(J, j)); if (j.k === 'escort') { const u = S.units.find(u => u.npc && u.name === j.name); if (u && !u.dead) out.push(pay(J, j)); else if (u) { j.lost = 1; out.push(`${j.t}: ${j.name} did not make it.`); } } } return out;
+    const out = [], t = J.run.now && node(J).t; for (const j of J.run.jobs) { if (j.done || j.lost) continue; if (j.k === 'hunt') { j.had = Math.min(j.n, j.had + dead.filter(u => !j.kinds || j.kinds.includes(u.kind)).length); if (j.had >= j.n) out.push(pay(J, j)); } if (j.k === 'clean' && !fell.length) out.push(pay(J, j)); if (j.k === 'sprung' && S.sprung) out.push(pay(J, j)); if (j.k === 'relic' && t === 'raid') out.push(pay(J, j)); if (j.k === 'escort') { const u = S.units.find(u => u.npc && u.name === j.name); if (u && !u.dead) out.push(pay(J, j)); else if (u) { j.lost = 1; out.push(`${j.t}: ${j.name} did not make it.`); } } } return out;
   }
 
   // ---------- merchants, towns and camps ----------
@@ -186,6 +193,7 @@
   function go(J, id) {
     if (!open(J).includes(id)) return null; const u = J.run, n = node(J, id); u.at = id; u.path.push(id); u.now = { t: n.t, news: [] }; if (['shop', 'town'].includes(n.t)) for (const j of u.jobs) if (j.k === 'deliver' && !j.done && j.from !== id) u.now.news.push(pay(J, j));
     if (['shop', 'town'].includes(n.t)) { Object.assign(u.now, stock(J, n)); if (W0() && chance(n.t === 'town' ? 1 : .8)) u.now.word = 'ask'; }
+    if (n.t === 'camp' && W0() && W0().caller) { const c = W0().caller(J); if (c) u.now.folk = [c]; } // somebody sits at the fire already
     const X = W0() && W0().scene(J, n); if (X) { u.now = { t: 'event', news: [], then: X.then || null }; R.begin(J, X.e, X); J.t = Date.now(); return u.now; } if (n.t === 'event' && !R.begin(J)) { u.now.quiet = 1; u.now.found = rnd(['pot', 'gold']); if (u.now.found === 'pot') J.pots++; else J.gold += u.now.gold = purse(J, .6); } J.t = Date.now(); return u.now;
   }
   // Leaving a stop. The world moves on a little, whether or not the party had a hand in it.
@@ -198,5 +206,5 @@
   const valid = J => !!(Q.valid(J) && J.party.length <= 3 && J.run && J.run.v === 1 && BIG.some(b => b.id === J.run.big) && Array.isArray(J.run.map) && J.run.map.every(n => n && Array.isArray(n.to) && (!n.b || board(n.b) >= 0)) && Array.isArray(J.run.path) && Array.isArray(J.run.jobs) && J.run.st && (J.run.at == null || node(J)));
   // About what a stop pays, for the note beside it.
   const prize = (J, n) => PAY[n.t] ? { xp: Math.round(gap(Math.min(4, Math.floor(pace(n.r)))) * PAY[n.t][0] / 5) * 5, gold: Math.round((22 + n.r * 13) * PAY[n.t][1] / 5) * 5 } : null;
-  root.VENTURE = { breath, wayside, rumour, watchful, prize, BIG, HOSTS, ROWS, COLS, JOBS, TRADE, SHOPS, HELP, FIRE, POT, TUNE, big, node, open, begin, state, mend, ache, drink, cure, healer, slotsBack, want, muster, carry, settle, take, go, leave, camp, buy, ahead, valid, chart, tier, hurt, learn, board };
+  root.VENTURE = { jobPay, breath, wayside, rumour, watchful, prize, BIG, HOSTS, ROWS, COLS, JOBS, TRADE, SHOPS, HELP, FIRE, POT, TUNE, big, node, open, begin, state, mend, ache, drink, cure, healer, slotsBack, want, muster, carry, settle, take, go, leave, camp, buy, ahead, valid, chart, tier, hurt, learn, board };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -105,7 +105,7 @@
       acts.push(...[A.shot, A.main, A.off].filter(Boolean));
       if (SLOT.half[lv - 1]) { D.slots = [...SLOT.half[lv - 1]]; D.dc = 8 + P + cm; learn(byLevel(pick('spells'))); }
     }
-    if (root.CLASSES.NEW.includes(kind)) root.CLASSES.kit(kind, { D, acts, lv, m, P, pick, A, learn, sum, cm, h });
+    if (root.CLASSES.NEW.includes(kind)) root.CLASSES.kit(kind, { D, acts, lv, m, P, pick, A, learn, sum, cm, h, magic });
     root.CLASSES.trait(D, B, { lv, P, acts, spell: magic });
     acts.push(...W0.charms(g, dice, heal, kind)); if (D.blade && (!g.weapon || !ITEMS[g.weapon].tier)) D.wear.weapon = 'rapier1';
     if (sum('pearl') && D.slots) acts.push({ id: 'pearl', n: 'Pearl of power', t: 'act', k: 'pearl', max: 1, d: 'Regain your highest spent spell slot.' });

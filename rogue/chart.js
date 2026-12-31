@@ -10,13 +10,14 @@
     ruin: 'M3 21h18M5 21V7M9 21V7M4 7h6M4 4.500h5M15 21v-8M19 21v-6M14 13l2-1.500 1 1.500M18 15l1.500-1.500.500 1.500M12 21l-1-3',
     // what goes on in the world: a war, a sickness, a summoning, and what people say
     war: 'M6 21V3M6 4h7l-2 2.500 2 2.500H6M18 21V3M18 11h-7l2 2.500-2 2.500h7M3 21h18', plague: 'M6 19V10a6 6 0 0 1 12 0v9M3.500 19h17M12 8v7M9.500 10.500h5M3.500 21.500h17', rite: 'M9 21v-9h6v9M7 21h10M12 12v-2M12 10c-2-1.500-2-3.500 0-6.500 2 3 2 5 0 6.500M4 21v-5M20 21v-5M4 14v-1.500M20 14v-1.500', rumour: 'M4 5h16v11h-9l-4 4v-4H4zM10 9a2 2 0 1 1 2.800 1.800c-.6.3-.8.600-.8 1.200M12 13.800h.1',
+    mind: 'M12 3.500c-3.200 0-5 2.400-5 5.500 0 4-1 6-2.500 7.500h15C18 15 17 13 17 9c0-3.100-1.800-5.500-5-5.500zM12 3.500V2M9 20h6M4 4l16 17',
     fort: 'M4 21V6h3v2h2.500V6h5v2H17V6h3v15zM10 21v-5a2 2 0 0 1 4 0v5M12 6V2l4 1.500L12 5M7 12h.1M17 12h.1',
     event: 'M8.500 8.500a3.500 3.500 0 1 1 5.200 3.100c-1.200.7-1.700 1.400-1.700 2.900M12 18.500h.1',
     camp: 'M12 5L4 19h16zM12 5l-1.200-2M12 5l1.200-2M12 11l-3 8M12 11l3 8M2.500 19h19',
     shop: 'M8 9c-3 2.500-4 5-4 7.500C4 19.500 6 21 12 21s8-1.500 8-4.500c0-2.500-1-5-4-7.500M8 9h8M8 9L6.500 4.500c2 1 3.500-1 5.500 0s3.500 1 5.500 0L16 9M12 12.500v5M14 13.500c-2.500-1.500-4 0-2 1.500s1.500 3-2 1.500',
     town: 'M3 21h18M4 21v-8l4-4 4 4v8M12 21V8l4-4 4 4v13M7 21v-4h2v4M15 10h2M15 14h2M15.500 21v-3h1.500v3'
   };
-  const NAME = { fight: 'Fight', hard: 'Hard fight', dungeon: 'Dungeon', ruin: 'Ruin', fort: 'Fortress', event: 'Unknown', camp: 'Campsite', shop: 'Merchant', town: 'Town', boss: 'The lair', war: 'The war', plague: 'The grey sleep', rite: 'The candle-bearers' }, OF = { crown: 'war', vael: 'war', sick: 'plague', cult: 'rite' };
+  const NAME = { fight: 'Fight', hard: 'Hard fight', dungeon: 'Dungeon', ruin: 'Ruin', fort: 'Fortress', event: 'Unknown', camp: 'Campsite', shop: 'Merchant', town: 'Town', boss: 'The lair', war: 'The war', plague: 'The grey sleep', rite: 'The candle-bearers', mind: 'The Hush' }, OF = { crown: 'war', vael: 'war', sick: 'plague', cult: 'rite', mind: 'mind' };
   const sort = n => n.w ? OF[n.host] || 'war' : n.t === 'raid' ? n.b : n.t, icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
   let o = null, J = null, sel = null, busy = false, pad = 0, G = null, marks = [];
 

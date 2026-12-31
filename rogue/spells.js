@@ -50,7 +50,7 @@
     haste: { n: 'Haste', lv: 3, d: 'One ally within 30 ft gets double speed, +2 armour class and one more weapon attack each turn. They lose a turn when it ends.', make: () => act({ k: 'ward', eff: 'haste', range: 6, conc: 1 }) },
     slow: { n: 'Slow', lv: 3, d: 'Up to 6 foes move at half speed, lose 2 armour class and attack only once. Wisdom save, again each turn.', make: () => act({ k: 'burst', range: 24, rad: 4, save: 'wis', eff: 'slow', safe: 1, conc: 1, dt: 'force' }) },
     mass: { n: 'Mass healing word', lv: 3, d: 'A bonus action. Heals up to 6 allies within 60 ft for 1d4 + Wisdom.', make: c => bon({ k: 'mass', range: 12, heal: c.dice('1d4', c.cm) }) },
-    guard: { n: 'Spirit guardians', lv: 3, d: 'Spirits circle you to 15 ft. Foes there move at half speed and take 3d8 radiant each turn. Wisdom save for half.', make: () => act({ k: 'self', eff: 'guard', conc: 1 }) },
+    guard: { n: 'Spirit bulwarks', lv: 3, d: 'Spirits circle you to 15 ft. Foes there move at half speed and take 3d8 radiant each turn. Wisdom save for half.', make: () => act({ k: 'self', eff: 'guard', conc: 1 }) },
     hope: { n: 'Beacon of hope', lv: 3, d: 'Allies in 30 ft get the most from any healing, and have advantage on Wisdom and death saves.', make: () => act({ k: 'hope', range: 6, conc: 1 }) },
     revive: { n: 'Revivify', lv: 3, d: 'By touch, bring back a hero who has died in this battle with 1 hit point.', make: () => act({ k: 'revive', range: 1, sit: 1 }) }
   };

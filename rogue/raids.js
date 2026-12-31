@@ -211,10 +211,10 @@
   // A layout is named by its rooms and doors, from the far end to the entrance: end, middle, middle, start, then one door for each wall. '0102-021'.
   // Broken walls in a ruin have a second gap. Everything about the place follows from the name, so a saved battle only keeps the name.
   function build(B, key) {
-    const R = ROOMS[B.id], [a, d] = key.split('-'), pick = [R.end[+a[0]], R.mid[+a[1]], R.mid[+a[2]], R.start[+a[3]]], map = [], spots = [], traps = [], caches = [], start = []; let boss = null, chest = null;
+    const R = ROOMS[B.id], [a, d] = key.split('-'), pick = [R.end[+a[0]], R.mid[+a[1]], R.mid[+a[2]], R.start[+a[3]]], rooms = B.short ? [pick[0], pick[3]] : pick, map = [], spots = [], traps = [], caches = [], start = []; let boss = null, chest = null;
     const wall = i => { const o = DOORS[B.id === 'fort' && i === 2 ? 0 : +d[i]] /* the drawbridge */, alt = B.id === 'ruin' ? DOORS[(+d[i] + 1) % 3] : [], ends = B.id === 'ruin' ? '.' : 'W'; return [...'W'.repeat(16)].map((w, c) => o.includes(c) || alt.includes(c) ? ',' : (c === 0 || c === 15) && ends === '.' ? '^' : 'W').join(''); };
     if (B.id !== 'ruin') map.push('W'.repeat(16));
-    pick.forEach((room, den) => { room.forEach(row => { const r = map.length; [...row].forEach((c, i) => { if ('fgh'.includes(c)) spots.push({ at: [r, i], den, high: c !== 'f' }); if (c === 'x') traps.push({ at: [r, i], den }); if (c === 'c') caches.push([r, i]); if (c === 'C') chest = [r, i]; if (c === 'b' || c === 'B') boss = [r, i]; if (c === 's') start.push([r, i]); }); map.push(row); }); if (den < 3) map.push(wall(den)); });
+    rooms.forEach((room, den) => { room.forEach(row => { const r = map.length; [...row].forEach((c, i) => { if ('fgh'.includes(c)) spots.push({ at: [r, i], den, high: c !== 'f' }); if (c === 'x') traps.push({ at: [r, i], den }); if (c === 'c') caches.push([r, i]); if (c === 'C') chest = [r, i]; if (c === 'b' || c === 'B') boss = [r, i]; if (c === 's') start.push([r, i]); }); map.push(row); }); if (den < rooms.length - 1) map.push(wall(den)); });
     start.sort((p, q) => p[0] - q[0]); return { map: map.map(s => [...s].map(c => UP[c] || '0' + c)), text: '', start, foes: [], spots, traps, caches, big: chest, boss };
   }
   const memo = {}, use = D.use, draw = D.draw, n = L => Math.random() * L.length | 0;

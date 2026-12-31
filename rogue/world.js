@@ -52,17 +52,17 @@
       cold: ['Out like a candle', 'You find a row of grey hoods folded on a wall, with a note that says SORRY. The candle-bearers have gone home. Somebody spoiled the wax, or somebody\'s mother found out.'],
       rum: [p => `People in hoods have been carrying candles up to ${p}. In daylight. I ask you, who needs a candle in daylight?`, p => `They are calling something up at ${p}. The baker's boy heard them practising the name, and he has not been able to say anything else since.`, p => `Three goats have gone missing near ${p}, and somebody left payment for them. In teeth.`]
     }
-  }, EVS = Object.keys(EV);
+  }, EVS = Object.keys(EV), pickEv = (J, not) => rnd(EVS.filter(e => e !== not && !(e === 'mind' && bigOf(J).deep))), bigOf = J => BIG.find(b => b.id === J.run.big); // on the way to the hive its own people are no news
 
   // event: the chance that an adventure has a world event at all. way: the chance of a meeting on each stretch between two stops; wild: what an open event adds to it.
   const ODDS = { event: .3, way: .07, wild: .04 };
 
   // ---------- the state ----------
   const seed = (w, ev) => Object.assign(w, { ev, st: 1, heat: Math.random() * .8, foil: 0, end: null, by: 0, place: null });
-  function state(J) { const u = J.run; if (!u) return null; if (!u.w) u.w = seed({ v: 1, known: 0, fav: { crown: 0, vael: 0 }, side: null, words: 0, taker: null, aid: null, R: [], seen: [], log: [], tell: [] }, null); if (!u.w.ev && u.w.st) { if (chance(ODDS.event)) u.w.ev = rnd(EVS); else u.w.st = 0; } return u.w; } // most runs have no event: ev null and st 0, a quiet world where every rumour is false
+  function state(J) { const u = J.run; if (!u) return null; if (!u.w) u.w = seed({ v: 1, known: 0, fav: { crown: 0, vael: 0 }, side: null, words: 0, taker: null, aid: null, R: [], seen: [], log: [], tell: [] }, null); if (!u.w.ev && u.w.st) { if (chance(ODDS.event)) u.w.ev = pickEv(J); else u.w.st = 0; } return u.w; } // most runs have no event: ev null and st 0, a quiet world where every rumour is false
   const live = w => w.st > 0 && w.st < 4 && !w.end, node = (J, id) => J.run.map.find(n => n.id === id);
   const note = (J, t) => { const w = state(J); w.log.push({ d: J.run.path.length, t }); };
-  const tell = (J, [h, t], k) => state(J).tell.push({ h, t, k });
+  const tell = (J, [h, t], k) => state(J).tell.push({ h, t: typeof t === 'function' ? t(BIG.find(b => b.id === J.run.big)) : t, k });
   // Every stop the party can still get to.
   function ahead(J) { const u = J.run, S = new Set(), L = u.at == null ? u.map.filter(n => n.r === 0).map(n => n.id) : [...node(J, u.at).to]; while (L.length) { const i = L.pop(); if (!S.has(i)) { S.add(i); L.push(...node(J, i).to); } } return S; }
 
@@ -71,11 +71,12 @@
   function claim(n, e, who, host, name, o) { n.o ||= { host: n.host, name: n.name }; n.w = { e, who: who || null, ...o }; n.host = host; n.name = name; }
   function free(n) { if (!n.o) return; n.name = n.o.name; if (n.o.host) n.host = n.o.host; else delete n.host; delete n.o; delete n.w; }
   function spread(J) {
-    const w = state(J), S = ahead(J), L = J.run.map.filter(n => S.has(n.id) && !n.w && n.r < 9 && n.rum == null && ['fight', 'event'].includes(n.t)).map(n => [Math.random() + n.r * .06, n]).sort((a, b) => a[0] - b[0]).slice(0, 7).map(x => x[1]), M = { war: [['war_patrol', 'vael'], ['war_patrol', 'crown'], ['war_clash', null]], plague: [['pl_road', null], ['pl_cart', null]], rite: [['rt_march', null], ['rt_deal', null]] }[w.ev]; let i = Math.random() * M.length | 0;
-    for (const n of L) { const [e, who] = M[i++ % M.length]; claim(n, e, who, { war: who || rnd(['crown', 'vael']), plague: 'sick', rite: 'cult' }[w.ev], rnd(NAMES[who || e])); }
+    const w = state(J), S = ahead(J), L = J.run.map.filter(n => S.has(n.id) && !n.w && n.r < 9 && n.rum == null && !n.last && ['fight', 'event'].includes(n.t)).map(n => [Math.random() + n.r * .06, n]).sort((a, b) => a[0] - b[0]).slice(0, 7).map(x => x[1]), M = EV[w.ev].marks || { war: [['war_patrol', 'vael'], ['war_patrol', 'crown'], ['war_clash', null]], plague: [['pl_road', null], ['pl_cart', null]], rite: [['rt_march', null], ['rt_deal', null]] }[w.ev]; let i = Math.random() * M.length | 0;
+    for (const n of L) { const [e, who] = M[i++ % M.length]; claim(n, e, who, EV[w.ev].host || { war: who || rnd(['crown', 'vael']), plague: 'sick', rite: 'cult' }[w.ev], rnd(NAMES[who || e])); }
   }
   // The place where it is decided: a stop some way on that several roads lead to.
   function settleOn(J) {
+    if (EV[state(J).ev].settle) { const id = EV[state(J).ev].settle(J); state(J).place = id; return id != null; } // some choose their own place
     const w = state(J), S = ahead(J), at = J.run.at == null ? -1 : node(J, J.run.at).r, L = J.run.map.filter(n => S.has(n.id) && n.r > at + 1 && n.r < 9 && ['fight', 'event', 'hard', 'raid'].includes(n.t)); if (!L.length) return false;
     const score = n => J.run.map.filter(m => S.has(m.id) && m.to.includes(n.id)).length * .5 - Math.abs(n.r - Math.max(7, at + 2)) * .7 - (n.t === 'raid' ? 1.5 : 0) + Math.random(), n = L.map(n => [score(n), n]).sort((a, b) => b[0] - a[0])[0][1];
     if (n.rum != null) { const r = w.R.find(r => r.id === n.rum); if (r) r.st = 'past'; delete n.rum; } claim(n, EV[w.ev].quest, null, { war: 'vael', plague: 'sick', rite: 'cult' }[w.ev], EV[w.ev].spot, { quest: 1, art: EV[w.ev].art }); w.place = n.id; return true;
@@ -92,9 +93,9 @@
   }
   const quiet = J => { for (const n of J.run.map) if (n.w && !J.run.path.includes(n.id)) free(n); };
   // It comes to nothing. If the road is still long, something else may stir.
-  function cool(J) { const w = state(J); w.end = 'cold'; w.st = 4; quiet(J); if (w.known) { note(J, 'It came to nothing.'); tell(J, EV[w.ev].cold, null); } if (V.node(J) && V.node(J).r <= 3 && !w.again) { const ev = rnd(EVS.filter(e => e !== w.ev)); w.again = 1; w.known = 0; seed(w, ev); } }
+  function cool(J) { const w = state(J); w.end = 'cold'; w.st = 4; quiet(J); if (w.known) { note(J, 'It came to nothing.'); tell(J, EV[w.ev].cold, null); } if (V.node(J) && V.node(J).r <= 3 && !w.again) { const ev = pickEv(J, w.ev); w.again = 1; w.known = 0; seed(w, ev); } }
   // Nobody came. The dice decide, leaning the way the player has pushed.
-  function fate(J) { const w = state(J), p = { war: .5 + .13 * (w.fav.crown - w.fav.vael), plague: .3 + .14 * w.foil, rite: .3 + .14 * w.foil }[w.ev]; finish(J, chance(p) ? { war: 'crown', plague: 'cured', rite: 'stopped' }[w.ev] : { war: 'vael', plague: 'spread', rite: 'come' }[w.ev], 0); }
+  function fate(J) { const w = state(J), F = EV[w.ev].fate; if (F) return finish(J, chance(F.p(w)) ? F.good : F.bad, 0); const p = { war: .5 + .13 * (w.fav.crown - w.fav.vael), plague: .3 + .14 * w.foil, rite: .3 + .14 * w.foil }[w.ev]; finish(J, chance(p) ? { war: 'crown', plague: 'cured', rite: 'stopped' }[w.ev] : { war: 'vael', plague: 'spread', rite: 'come' }[w.ev], 0); }
   const END = {
     crown: { ok: 1, t: ['The siege is broken', b => `Harrowgate has held. The Vael are going home by the long road, with a good deal less luggage. King Osmund has ridden round the walls twice, to show everybody that he can.`], log: 'Harrow held, and the Vael went home.' },
     vael: { t: ['Harrowgate has fallen', b => `There is a black flag over Harrowgate. It is very neat. By evening the Vael have mended the road, hung the tax collector and posted a list of rules.`], log: 'Harrowgate fell to the Vael.' },
@@ -107,11 +108,12 @@
   // How it ended, and what that means at the lair. by: 1 when the player had a hand in it.
   function finish(J, how, by) {
     const w = state(J), b = BIG.find(b => b.id === J.run.big), n = b.name, X = END[how]; w.st = 4; w.end = how; w.by = by; w.known = 1; if (how !== 'spread' && how !== 'come') quiet(J); let more = '';
-    const swap = (k, t) => { w.taker = k; more = t; }, aid = (o, t) => { w.aid = { ...o, t }; more = t; };
+    const aid = (o, t) => { w.aid = { ...o, t }; more = t; }, swap = (k, t) => b.deep ? aid({ few: .7 }, `Then it went looking for more, and found ${b.place}. Nothing that went in there came out again, but it took some of ${b.name.replace(/^The /, 'the ')}'s people with it.`) : (w.taker = k, more = t);
+    if (X.then) X.then({ J, w, b, by, aid });
     if (how === 'crown') by ? aid({ ally: ['knight', 'Ser Maud'], few: .7 }, `Ser Maud of the king's guard has gone ahead to ${b.place}. She will fight beside you there.`) : aid({ few: .6 }, `The king's riders have been to ${b.place} since, and thinned out the guard there.`);
     if (how === 'vael') { if (w.side === 'vael' || by && w.fav.vael > 0) aid({ ally: ['vaelknight', 'Captain Roake'], few: .7 }, `The Marshal pays her debts. Captain Roake is waiting for you at ${b.place}, and will fight beside you.`); else if (chance(.8)) swap('marshal', `They did not stop there. The Vael have marched on ${b.place}, and ${n} is dead. Marshal Ysolt Kray holds it now. She is the one you will have to face.`); else aid({ weak: .75 }, `Then they marched on ${b.place}, and lost. But ${n} was badly hurt in the winning.`); }
     if (how === 'cured') by ? aid({ ally: ['guard', 'The miller\'s son'], bless: 1, few: .8 }, `The people you saved have not forgotten it. The miller's son is coming to ${b.place} with you, and every village on the way has lit a lamp for your luck.`) : aid({ few: .7 }, `Half of those who served ${n} caught it before it stopped.`);
-    if (how === 'spread') { if (b.kind === 'hollow') { w.taker = 'host'; more = `${n} has always been fond of the dead, and now he has several thousand. ${cap(b.place)} will be well attended.`; } else swap('risen', `It has reached ${b.place} as well. ${n} went to bed with a cough. ${n} has got up.`); }
+    if (how === 'spread') { if (b.deep) swap(); else if (b.kind === 'hollow') { w.taker = 'host'; more = `${n} has always been fond of the dead, and now he has several thousand. ${cap(b.place)} will be well attended.`; } else swap('risen', `It has reached ${b.place} as well. ${n} went to bed with a cough. ${n} has got up.`); }
     if (how === 'stopped') by ? aid({ bless: 1, weak: .85 }, `${n} had been counting on that door. Something has gone out of ${n} since it shut, and something has come into you.`) : aid({ weak: .9 }, `${n} had been counting on that door, and has slept badly since.`);
     if (how === 'come') swap('fiend', `Then it goes to look for somewhere to live. ${n} was at home at ${b.place}, and is not any more. Azhurrak is. That is what you will have to face.`);
     if (how === 'bargain') aid({ ally: ['guest', 'What was promised'] }, `It has given its word to fight beside you at ${b.place}. It did not say what happens after.`);
@@ -122,7 +124,7 @@
   const kindOf = (b, t) => t === 'marshal' || t === 'fiend' ? t : t === 'risen' ? 'risen_' + b.kind : null;
   // The great foe as things stand now. Everything about the lair itself stays as it was, and so does the prize.
   function boss(J, b) {
-    const w = J.run.w, t = w && w.taker; if (!t) return b;
+    const w = J.run.w, t = w && w.taker; if (!t) return w && w.ev && live(w) && w.st === 3 && EV[w.ev].guard ? EV[w.ev].guard(b) : b;
     if (t === 'marshal') return { ...b, was: b.name, kind: t, name: 'Marshal Ysolt Kray', title: 'Who came for Harrow, and stayed', hosts: ['vael', ...b.hosts], how: FOES.marshal.trait, t: `${b.name} held this place for years. The Marshal needed an afternoon.`, won: 'The Vael fold their black tents in an hour and go home in step. They leave the road better than they found it, which annoys everyone.' };
     if (t === 'fiend') return { ...b, was: b.name, kind: t, name: 'Azhurrak', title: 'The guest at the ninth door', hosts: ['cult', ...b.hosts], how: FOES.fiend.trait, t: 'It was invited. It would like you to remember that.', won: 'It folds up, smaller and smaller, until there is only a scorched place and one candle, still lit. Somebody has the sense to blow it out.' };
     if (t === 'host') return { ...b, title: 'King of the grey country', hosts: ['sick', ...b.hosts], how: b.how + ' The grey sleep has given him a much larger court.' };
@@ -130,7 +132,9 @@
   }
   // What the event adds to the last battle.
   function arm(J, M) { const w = J.run.w, a = w && w.aid; if (w && w.taker === 'host') M.tough *= 1.1; if (!a) return; if (a.ally) M.allies = [...(M.allies || []), { kind: a.ally[0], name: a.ally[1], tough: a.ally[0] === 'guard' ? 2.4 : .8 }]; if (a.bless) M.bless = 1; if (a.weak) M.tough *= a.weak; }
-  const few = J => J.run.w && J.run.w.aid && J.run.w.aid.few || 1;
+  const few = J => { const w = J.run.w; return w && (w.aid && w.aid.few || w.ev && live(w) && w.st === 3 && EV[w.ev].few) || 1; };
+  // The one at the event's own place has been beaten in battle.
+  const fell = (J, how = EV[state(J).ev].fate.good) => { if (live(state(J))) finish(J, how, 1); };
 
   // ---------- rumours ----------
   // {id, ev, at: the stop it is about, t: the words, from: who said it, truth, st: heard, true, false, cold (it was true once) or past (never looked into)}
@@ -156,7 +160,7 @@
       r.st = 'true'; if (!w.known) { w.known = 1; note(J, EV[w.ev].st[1]); } return { e: once(e), who: rnd(['crown', 'vael']) };
     }
     if (n.w) {
-      const { e, who, quest } = n.w; if (quest) return { e: once(e) }; if (who && who === w.side) return { e: 'war_friends', who };
+      const { e, who, quest } = n.w; if (quest) return { e: once(e), then: n.last ? n.t : null }; if (who && who === w.side) return { e: 'war_friends', who };
       const k = who ? e + '_' + who : e; if (w.seen.includes(k) || !live(w) && w.end !== 'spread' && w.end !== 'come') return null; once(k); return { e, who };
     }
     if (n.t === 'event' && live(w) && w.st < 3 && chance(.3)) { const e = fresh(w)[0]; if (e) { if (!w.known) { w.known = 1; note(J, EV[w.ev].st[1]); } return { e: once(e), who: rnd(['crown', 'vael']) }; } }
@@ -436,7 +440,7 @@
       }
     }
   };
-  for (const k in S) { for (const s in S[k].s) if (S[k].s[s].ch) S[k].s[s].ch = S[k].s[s].ch.map((x, i) => ({ i, ...x })); E[k] = { apart: 1, ...S[k] }; }
+  const enter = S => { for (const k in S) { for (const s in S[k].s) if (S[k].s[s].ch) S[k].s[s].ch = S[k].s[s].ch.map((x, i) => ({ i, ...x })); E[k] = { apart: 1, ...S[k] }; } }; enter(S);
 
   // What is known, for the news sheet.
   function report(J) { const w = state(J), X = EV[w.ev]; if (!X) return { known: 0, side: null, log: [], R: w.R.map(r => ({ ...r, place: node(J, r.at).name })) }; return { known: w.known, n: X.n, icon: X.icon, now: w.end ? END[w.end] ? END[w.end].log : 'It came to nothing.' : X.st[w.st], side: w.side, fav: w.fav, end: w.end, log: w.log, R: w.R.map(r => ({ ...r, place: node(J, r.at).name })) }; }
@@ -445,5 +449,9 @@
   const REST = { war_siege: 1, pl_heart: 1, rt_circle: 1 };
   function what(J, n) { const w = state(J), t = about[n.w.e](n.w); return n.w.who && n.w.who === w.side ? `${cap(SIDE[n.w.who].n)} hold the road here, and they are your friends.` : t; }
 
-  root.WORLD = { EV, SIDE, ODDS, REST, state, live, tick, hear, canHear, talks, scene, wayside, lend, boss, arm, few, finish, spread, settleOn, seed, ahead, report, what, tell, the };
+  // Another event, from a file of its own: what it is (as in EV), its scenes, its ends and what the map says of its stops.
+  // settle: puts the place where it is decided on the map. marks, names, host: its stops. fate: how it ends by itself. guard, few: what it does to the lair while it is at its height.
+  function add(k, X, scenes, ends, says) { EV[k] = X; EVS.push(k); Object.assign(NAMES, X.names); enter(scenes); Object.assign(END, ends); Object.assign(about, says); REST[X.quest] = 1; }
+
+  root.WORLD = { add, fell, EV, SIDE, ODDS, REST, state, live, tick, hear, canHear, talks, scene, wayside, lend, boss, arm, few, finish, spread, settleOn, seed, ahead, report, what, tell, the };
 })(typeof window === 'undefined' ? globalThis : window);

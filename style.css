@@ -165,14 +165,14 @@ a{color:var(--mint)}
 @media(max-width:700px) and (max-height:720px){.nine img{max-height:42px}#panel :has(~.nine):not(h1,h2){display:none}}
 
 /* wardrobe, locks and boss spoils */
-.nine{grid-template-columns:repeat(12,minmax(0,1fr))}
+.nine{grid-template-columns:repeat(14,minmax(0,1fr))}
 .team button.shutd img{filter:grayscale(1) brightness(.55)}.team button.shutd{color:var(--soft)}.team button>svg{position:absolute;left:50%;top:22px;width:24px;height:24px;margin-left:-12px;color:var(--gold)}
 .chips button.shutd{color:var(--soft)}.chips button svg{width:17px;height:17px;vertical-align:-3px;margin-right:5px;color:var(--gold)}
 .why{display:flex;gap:10px;align-items:center;color:var(--gold)}.why svg{width:22px;height:22px;flex:none}
 .item em{display:block;font-style:normal;font-size:13px;line-height:1.2;color:var(--soft)}.item[aria-pressed=true] b{color:var(--mint)}
 .gearh{margin-top:4px}.sw::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid currentColor;margin-right:8px}.sw.go::before{background:var(--mint)}
 .prize+.prize{border-top:0}.prize .btn{margin-top:8px}.prize p{font-size:15px}.three3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three3 .btn{padding:6px 8px}
-@media(max-width:900px){.nine{grid-template-columns:repeat(6,minmax(0,1fr))}.nine button{font-size:12px}}
+@media(max-width:900px){.nine{grid-template-columns:repeat(7,minmax(0,1fr))}.nine button{font-size:12px}}
 @media(max-width:700px){.team.nine img{height:52px;object-fit:cover;object-position:50% 15%}.team button>svg{top:14px}}
 #card .face.full.big{width:132px;height:150px}
 

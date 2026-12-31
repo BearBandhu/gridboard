@@ -4,7 +4,7 @@
   const SLOTS = ['weapon', 'off', 'bow', 'armour', 'head', 'hands', 'back', 'boots', 'charm'];
   const NAME = { weapon: 'Main hand', off: 'Off hand', bow: 'Ranged', armour: 'Armour', head: 'Head', hands: 'Hands', back: 'Back', boots: 'Feet', charm: 'Charm' };
   const EMPTY = { weapon: 'Bare fists', off: 'Empty', bow: 'Nothing', armour: 'Plain clothes', head: 'Nothing', hands: 'Bare hands', back: 'Nothing', boots: 'Bare feet', charm: 'Nothing' };
-  const MARTIAL = ['fighter', 'paladin', 'barbarian', 'ranger'], HEAVY = ['fighter', 'paladin'], CAST = ['wizard', 'sorcerer', 'warlock', 'druid', 'cleric', 'bard'], ALL = ['fighter', 'cleric', 'rogue', 'wizard', 'barbarian', 'ranger', 'paladin', 'druid', 'warlock', 'monk', 'bard', 'sorcerer'], LIGHT = ['rogue', 'ranger', 'bard', 'warlock', 'druid', 'fighter', 'paladin', 'barbarian', 'cleric'];
+  const MARTIAL = ['fighter', 'paladin', 'barbarian', 'ranger'], HEAVY = ['fighter', 'paladin'], CAST = ['wizard', 'tinker', 'mindwright', 'sorcerer', 'warlock', 'druid', 'cleric', 'bard'], ALL = ['fighter', 'cleric', 'rogue', 'wizard', 'barbarian', 'ranger', 'paladin', 'druid', 'warlock', 'monk', 'bard', 'sorcerer', 'tinker', 'mindwright'], LIGHT = ['tinker', 'rogue', 'ranger', 'bard', 'warlock', 'druid', 'fighter', 'paladin', 'barbarian', 'cleric'];
 
   // ---------- weapons ----------
   // w: t the type, die, dt damage type, ab ability ('fin': the better of Strength and Dexterity), two: both hands, light: can be paired, r: range. v: how it is drawn.
@@ -13,7 +13,8 @@
     greatsword: { n: 'Greatsword', slot: 'weapon', for: MARTIAL, cost: 50, w: { die: '2d6', dt: 'slashing', ab: 'str', two: 1 }, v: { k: 'great', l: 1.12 }, d: 'Both hands, 2d6 slashing.' },
     greataxe: { n: 'Greataxe', slot: 'weapon', for: MARTIAL, cost: 30, w: { die: '1d12', dt: 'slashing', ab: 'str', two: 1 }, v: { k: 'axe' }, d: 'Both hands, 1d12 slashing.' },
     warhammer: { n: 'Warhammer', slot: 'weapon', for: MARTIAL, cost: 15, w: { die: '1d8', dt: 'bludgeoning', ab: 'str' }, v: { k: 'hammer' }, d: 'One hand, 1d8 bludgeoning.' },
-    mace: { n: 'Mace', slot: 'weapon', for: [...MARTIAL, 'cleric', 'druid'], cost: 5, w: { die: '1d6', dt: 'bludgeoning', ab: 'str' }, v: { k: 'mace' }, d: 'One hand, 1d6 bludgeoning. Skeletons are vulnerable to it.' },
+    mace: { n: 'Mace', slot: 'weapon', for: [...MARTIAL, 'cleric', 'druid', 'tinker', 'mindwright'], cost: 5, w: { die: '1d6', dt: 'bludgeoning', ab: 'str' }, v: { k: 'mace' }, d: 'One hand, 1d6 bludgeoning. Skeletons are vulnerable to it.' },
+    smith: { n: 'Smith\'s hammer', slot: 'weapon', for: [...MARTIAL, 'cleric', 'tinker'], cost: 5, w: { die: '1d6', dt: 'bludgeoning', ab: 'str' }, v: { k: 'hammer', l: .4 }, d: 'One hand, 1d6 bludgeoning. Made for anvils, and not particular.' },
     rapier: { n: 'Rapier', slot: 'weapon', for: [...MARTIAL, 'bard', 'rogue'], cost: 25, w: { die: '1d8', dt: 'piercing', ab: 'fin', fin: 1 }, v: { k: 'rapier', l: .84 }, d: 'One hand, 1d8 piercing. Uses Strength or Dexterity.' },
     shortsword: { n: 'Shortsword', slot: 'weapon', for: [...MARTIAL, 'bard', 'rogue', 'monk'], cost: 10, w: { die: '1d6', dt: 'piercing', ab: 'fin', fin: 1, light: 1 }, v: { k: 'sword', l: .5 }, d: 'Light, 1d6 piercing. Uses Strength or Dexterity.' },
     handaxe: { n: 'Handaxe', slot: 'weapon', for: MARTIAL, cost: 5, w: { die: '1d6', dt: 'slashing', ab: 'str', light: 1 }, v: { k: 'hatchet' }, d: 'Light, 1d6 slashing.' },
@@ -23,14 +24,14 @@
     longbow: { n: 'Longbow', slot: 'bow', for: MARTIAL, cost: 50, w: { die: '1d8', dt: 'piercing', ab: 'dex', r: [30, 120], proj: 'arrow' }, v: { k: 'bow', c: '#6a4530' }, d: '1d8 piercing at up to 150 ft.' },
     javelins: { n: 'Javelins', slot: 'bow', for: MARTIAL, cost: 10, w: { die: '1d6', dt: 'piercing', ab: 'str', r: [6, 24], proj: 'spear', max: 5 }, v: { k: 'jav' }, d: 'Thrown up to 30 ft, 1d6 piercing. You carry five.' },
     axes: { n: 'Throwing axes', slot: 'bow', for: MARTIAL, cost: 10, w: { die: '1d6', dt: 'slashing', ab: 'str', r: [4, 12], proj: 'axe', max: 2 }, v: { k: 'axes' }, d: 'Thrown up to 20 ft, 1d6 slashing. You carry two.' },
-    knives: { n: 'Throwing darts', slot: 'bow', for: ['monk', 'rogue', 'bard', 'sorcerer', 'wizard', 'warlock'], cost: 5, w: { die: '1d4', dt: 'piercing', ab: 'fin', fin: 1, r: [4, 12], proj: 'spear', max: 6 }, v: { k: 'darts' }, d: 'Thrown up to 20 ft, 1d4 piercing. You carry six.' }
+    knives: { n: 'Throwing darts', slot: 'bow', for: ['monk', 'rogue', 'bard', 'sorcerer', 'wizard', 'warlock', 'mindwright', 'tinker'], cost: 5, w: { die: '1d4', dt: 'piercing', ab: 'fin', fin: 1, r: [4, 12], proj: 'spear', max: 6 }, v: { k: 'darts' }, d: 'Thrown up to 20 ft, 1d4 piercing. You carry six.' }
   };
   const ITEMS = {}, one = {}; for (const t in TYPES) ITEMS[t] = { tier: 0, ...TYPES[t], w: { t, ...TYPES[t].w } };
   // A second light weapon goes in the off hand.
   for (const t of ['shortsword', 'handaxe', 'dagger']) ITEMS[t + '_o'] = { ...ITEMS[t], n: `Off-hand ${TYPES[t].n.toLowerCase()}`, slot: 'off', for: TYPES[t].for, d: 'A second light weapon. After you strike with the first, strike with this one as a bonus action.' };
   // Magic weapons are made from the plain ones. SHAPE: which shapes a flame tongue or a frost brand comes in.
   const forge = (id, t, n, o, v) => { const T = ITEMS[t]; ITEMS[id] = { ...T, n, ...o, v: { ...T.v, ...v } }; };
-  const PLUS = ['longsword', 'greatsword', 'mace', 'shortsword', 'greataxe', 'rapier', 'dagger', 'qstaff', 'longbow', 'shortbow', 'warhammer', 'handaxe'];
+  const PLUS = ['smith', 'longsword', 'greatsword', 'mace', 'shortsword', 'greataxe', 'rapier', 'dagger', 'qstaff', 'longbow', 'shortbow', 'warhammer', 'handaxe'];
   for (const t of PLUS) forge(t + '1', t, '+1 ' + TYPES[t].n.toLowerCase(), { tier: 1, cost: 300, plus: 1, d: `${TYPES[t].d} +1 to hit and damage.` }, { c: '#9cc4e4' });
   for (const [s, t] of [['', 'longsword'], ['_s', 'shortsword'], ['_g', 'greatsword']]) {
     const N = TYPES[t].n.toLowerCase(); forge('flame' + s, t, `Flame tongue ${N}`, { tier: 3, cost: 1600, extra: '2d6', xdt: 'fire', d: `${TYPES[t].d} 2d6 more fire damage.` }, { c: '#f08a3a', g: '#ffa53a' }); forge('frost' + s, t, `Frost brand ${N}`, { tier: 2, cost: 1100, extra: '1d6', xdt: 'cold', res: ['fire'], d: `${TYPES[t].d} 1d6 more cold damage. You resist fire.` }, { c: '#86d2e4', g: '#7fe6ff' });
@@ -38,30 +39,30 @@
   forge('berserk', 'greataxe', 'Berserker axe', { tier: 2, cost: 700, plus: 1, tough: 1, for: ['barbarian', 'fighter'], d: 'Both hands, 1d12 slashing. +1 to hit and damage, and 1 more hit point per level.' }, { c: '#b8463a' });
   forge('disrupt', 'mace', 'Mace of disruption', { tier: 2, cost: 800, holy: '2d6', for: ['cleric', 'paladin'], d: '1d6 bludgeoning, and 2d6 more radiant damage to undead.' }, { c: '#ecd58a', g: '#ffe07a' });
   forge('staff', 'qstaff', 'Staff of healing', { tier: 3, cost: 1400, staff: 3, for: ['cleric', 'druid', 'bard'], d: '1d6 bludgeoning. Cast Cure Wounds three times each battle without a spell slot.' }, { orb: '#8fe0a4', c: '#d8cfae' });
-  forge('fire_staff', 'qstaff', 'Staff of the ember', { tier: 2, cost: 700, spell: 1, for: ['wizard', 'sorcerer', 'warlock', 'druid'], d: '1d6 bludgeoning. +1 to spell attacks, and they ignore half cover.' }, { orb: '#ff7a1c', c: '#3d3531' });
+  forge('fire_staff', 'qstaff', 'Staff of the ember', { tier: 2, cost: 700, spell: 1, for: ['wizard', 'sorcerer', 'warlock', 'druid', 'mindwright', 'tinker'], d: '1d6 bludgeoning. +1 to spell attacks, and they ignore half cover.' }, { orb: '#ff7a1c', c: '#3d3531' });
   forge('bone', 'qstaff', 'Staff of bone', { tier: 9, cost: 700, spell: 2, for: CAST.filter(k => k !== 'bard'), d: 'The zombie master\'s own. +2 to spell attacks. They ignore half cover.' }, { orb: '#a6e052', c: '#cfc4a8' });
   // The weapon a generic "+1 weapon" was, for those who still carry one from before.
-  const PLAIN = { fighter: 'longsword', paladin: 'longsword', cleric: 'mace', rogue: 'shortsword', ranger: 'longbow', barbarian: 'greataxe', druid: 'qstaff', warlock: 'dagger', wizard: 'qstaff', monk: 'qstaff', bard: 'rapier', sorcerer: 'dagger' };
+  const PLAIN = { fighter: 'longsword', paladin: 'longsword', cleric: 'mace', rogue: 'shortsword', ranger: 'longbow', barbarian: 'greataxe', druid: 'qstaff', warlock: 'dagger', wizard: 'qstaff', monk: 'qstaff', bard: 'rapier', sorcerer: 'dagger', tinker: 'smith', mindwright: 'dagger' };
 
   // ---------- everything else ----------
   Object.assign(ITEMS, {
-    shield: { n: 'Wooden shield', slot: 'off', tier: 0, for: ['fighter', 'cleric', 'paladin', 'druid', 'ranger', 'barbarian'], cost: 10, shield: 2, v: { k: 'round', c: '#6b5a44', rim: '#3f3a36' }, d: '+2 armour class. Leaves no hand for a two-handed weapon.' },
+    shield: { n: 'Wooden shield', slot: 'off', tier: 0, for: ['fighter', 'cleric', 'paladin', 'druid', 'ranger', 'barbarian', 'tinker'], cost: 10, shield: 2, v: { k: 'round', c: '#6b5a44', rim: '#3f3a36' }, d: '+2 armour class. Leaves no hand for a two-handed weapon.' },
     kite: { n: 'Steel kite shield', slot: 'off', tier: 0, for: ['fighter', 'cleric', 'paladin'], cost: 20, shield: 2, v: { k: 'kite' }, d: '+2 armour class, painted in your own colours.' },
-    shield1: { n: '+1 shield', slot: 'off', tier: 2, for: ['fighter', 'cleric', 'paladin', 'ranger', 'barbarian'], cost: 900, shield: 3, v: { k: 'kite', c: '#3f5f86', steel: '#9cc4e4', rim: '#d8c27a' }, d: '+3 armour class.' },
-    aegis: { n: 'Nixie-kept shield', slot: 'off', tier: 9, for: ['fighter', 'cleric', 'barbarian', 'ranger', 'paladin', 'druid'], cost: 600, shield: 3, save: 1, v: { k: 'round', c: '#4f8f8a', rim: '#8fc4cc' }, d: 'A +1 shield from the pool\'s bottom. +3 armour class and +1 to saving throws.' },
+    shield1: { n: '+1 shield', slot: 'off', tier: 2, for: ['fighter', 'cleric', 'paladin', 'ranger', 'barbarian', 'tinker'], cost: 900, shield: 3, v: { k: 'kite', c: '#3f5f86', steel: '#9cc4e4', rim: '#d8c27a' }, d: '+3 armour class.' },
+    aegis: { n: 'Nixie-kept shield', slot: 'off', tier: 9, for: ['fighter', 'cleric', 'barbarian', 'ranger', 'paladin', 'druid', 'tinker'], cost: 600, shield: 3, save: 1, v: { k: 'round', c: '#4f8f8a', rim: '#8fc4cc' }, d: 'A +1 shield from the pool\'s bottom. +3 armour class and +1 to saving throws.' },
     lute: { n: 'Lute', slot: 'off', tier: 0, for: ['bard'], cost: 35, v: { k: 'lute' }, d: 'A bard\'s own tool. It travels on your back, and leaves the hand free.' },
     darts: { n: 'Wand of magic missiles', slot: 'off', tier: 1, for: CAST, cost: 300, darts: 2, v: { k: 'wand', c: '#5a4a8a', orb: '#8fa8e4' }, d: 'Cast Magic Missile twice each battle without a spell slot.' },
     warwand: { n: 'Wand of the war mage', slot: 'off', tier: 2, for: CAST, cost: 600, spell: 1, v: { k: 'wand', c: '#4a2f3f', orb: '#b590e4' }, d: '+1 to spell attacks. They ignore half cover.' },
 
     leather: { n: 'Leather armour', slot: 'armour', tier: 0, for: LIGHT, cost: 10, wear: { base: 11, dex: 9 }, v: { k: 'leather' }, d: 'Light. Armour class 11 + Dexterity.' },
     studded: { n: 'Studded leather', slot: 'armour', tier: 0, for: LIGHT, cost: 45, wear: { base: 12, dex: 9 }, v: { k: 'studded' }, d: 'Light. Armour class 12 + Dexterity.' },
-    hide: { n: 'Hide armour', slot: 'armour', tier: 0, for: ['fighter', 'paladin', 'barbarian', 'ranger', 'druid', 'cleric'], cost: 10, wear: { base: 12, dex: 2 }, v: { k: 'hide' }, d: 'Medium. Armour class 12 + Dexterity, 2 at most.' },
+    hide: { n: 'Hide armour', slot: 'armour', tier: 0, for: ['fighter', 'paladin', 'barbarian', 'ranger', 'druid', 'cleric', 'tinker'], cost: 10, wear: { base: 12, dex: 2 }, v: { k: 'hide' }, d: 'Medium. Armour class 12 + Dexterity, 2 at most.' },
     chain: { n: 'Chain mail', slot: 'armour', tier: 0, for: [...HEAVY, 'cleric'], cost: 75, wear: { base: 16, loud: 1 }, v: { k: 'chain' }, d: 'Heavy. Armour class 16. Hard to sneak in.' },
     supple: { n: '+1 studded leather', slot: 'armour', tier: 1, for: LIGHT, cost: 400, wear: { base: 13, dex: 9 }, v: { k: 'supple' }, d: 'Light. Armour class 13 + Dexterity.' },
-    breast: { n: 'Breastplate', slot: 'armour', tier: 1, for: ['fighter', 'paladin', 'barbarian', 'ranger', 'cleric'], cost: 400, wear: { base: 14, dex: 2 }, v: { k: 'breast' }, d: 'Medium. Armour class 14 + Dexterity, 2 at most. Quiet enough to sneak in.' },
+    breast: { n: 'Breastplate', slot: 'armour', tier: 1, for: ['fighter', 'paladin', 'barbarian', 'ranger', 'cleric', 'tinker'], cost: 400, wear: { base: 14, dex: 2 }, v: { k: 'breast' }, d: 'Medium. Armour class 14 + Dexterity, 2 at most. Quiet enough to sneak in.' },
     mail: { n: '+1 chain mail', slot: 'armour', tier: 1, for: [...HEAVY, 'cleric'], cost: 450, wear: { base: 17, loud: 1 }, v: { k: 'mail' }, d: 'Heavy. Armour class 17. Hard to sneak in.' },
     plate: { n: 'Plate armour', slot: 'armour', tier: 2, for: [...HEAVY, 'cleric'], cost: 1500, wear: { base: 18, loud: 1 }, v: { k: 'plate' }, d: 'Heavy. Armour class 18. Hard to sneak in.' },
-    magi: { n: 'Robe of the magi', slot: 'armour', tier: 3, for: ['wizard', 'sorcerer', 'warlock'], cost: 1600, wear: { base: 15, dex: 9 }, spell: 1, v: { k: 'magi' }, d: 'Armour class 15 + Dexterity, and +1 to spell attacks.' },
+    magi: { n: 'Robe of the magi', slot: 'armour', tier: 3, for: ['wizard', 'sorcerer', 'warlock', 'mindwright'], cost: 1600, wear: { base: 15, dex: 9 }, spell: 1, v: { k: 'magi' }, d: 'Armour class 15 + Dexterity, and +1 to spell attacks.' },
 
     // Styles from other places and trades. style: sold on the road too, though it is plain.
     surcoat: { n: 'Crusader\'s hauberk', slot: 'armour', tier: 0, style: 1, for: [...HEAVY, 'cleric'], cost: 85, wear: { base: 16, loud: 1 }, v: { k: 'crusade' }, d: 'Heavy. Armour class 16. Mail under a long white surcoat with a red cross. Hard to sneak in.' },
@@ -69,8 +70,8 @@
     inquis: { n: 'Inquisitor\'s coat', slot: 'armour', tier: 1, for: LIGHT, cost: 450, wear: { base: 12, dex: 9 }, save: 1, v: { k: 'inquis' }, d: 'Light. Armour class 12 + Dexterity, and +1 to saving throws. Black leather to the ankle.' },
     trench: { n: 'Trench coat', slot: 'armour', tier: 1, for: ALL.filter(k => k !== 'monk'), cost: 350, ac: 1, quiet: 1, v: { k: 'trench' }, d: 'Counts as clothes, not armour. +1 armour class, and advantage when you hide or sneak in.' },
     night: { n: 'Nightblade leathers', slot: 'armour', tier: 2, for: ['rogue', 'ranger', 'bard', 'warlock'], cost: 750, wear: { base: 13, dex: 9 }, quiet: 1, v: { k: 'night' }, d: 'Light. Armour class 13 + Dexterity, and advantage when you hide or sneak in.' },
-    embers: { n: 'Robe of embers', slot: 'armour', tier: 1, for: ['sorcerer', 'wizard', 'warlock'], cost: 400, res: ['fire'], v: { k: 'embers' }, d: 'Counts as clothes, not armour. You take half damage from fire. The hem never stops glowing.' },
-    stars: { n: 'Starweave robe', slot: 'armour', tier: 2, for: ['sorcerer', 'wizard', 'warlock'], cost: 850, dc: 1, v: { k: 'stars' }, d: 'Counts as clothes, not armour. Your spells are 1 harder to save against.' },
+    embers: { n: 'Robe of embers', slot: 'armour', tier: 1, for: ['sorcerer', 'wizard', 'warlock', 'mindwright'], cost: 400, res: ['fire'], v: { k: 'embers' }, d: 'Counts as clothes, not armour. You take half damage from fire. The hem never stops glowing.' },
+    stars: { n: 'Starweave robe', slot: 'armour', tier: 2, for: ['sorcerer', 'wizard', 'warlock', 'mindwright'], cost: 850, dc: 1, v: { k: 'stars' }, d: 'Counts as clothes, not armour. Your spells are 1 harder to save against.' },
     heater: { n: 'Crusader\'s shield', slot: 'off', tier: 0, style: 1, for: ['fighter', 'cleric', 'paladin'], cost: 20, shield: 2, v: { k: 'kite', c: '#ddd5c2', rim: '#8b8f92', cross: '#962a24' }, d: '+2 armour class. White, with a red cross.' },
     great: { n: 'Great helm', slot: 'head', tier: 0, style: 1, for: [...MARTIAL, 'cleric'], cost: 15, v: { hat: 'great', metal: '#9aa0a4' }, d: 'Changes no numbers. A steel bucket with a cross on it, and a very narrow view.' },
     sallet: { n: 'Gothic sallet', slot: 'head', tier: 0, style: 1, for: [...MARTIAL, 'cleric'], cost: 20, v: { hat: 'sallet', metal: '#8f969c' }, d: 'Changes no numbers. Long at the neck, with one dark slit to look through.' },
@@ -81,13 +82,13 @@
     mask: { n: 'Thief\'s mask', slot: 'head', tier: 0, style: 1, for: ALL, cost: 5, v: { hat: 'mask' }, d: 'Changes no numbers. A black cloth over nose and mouth.' },
     cinders: { n: 'Crown of cinders', slot: 'head', tier: 0, style: 1, for: ['sorcerer', 'wizard', 'warlock', 'druid', 'bard'], cost: 40, v: { hat: 'cinders' }, d: 'Changes no numbers. Small flames that go where your head goes.' },
     helmet: { n: 'Iron helm', slot: 'head', tier: 0, for: [...MARTIAL, 'cleric'], cost: 10, v: { hat: 'helm' }, d: 'Changes no numbers. Keeps the rain and the stones off.' },
-    mind: { n: 'Headband of intellect', slot: 'head', tier: 1, for: ['wizard'], cost: 400, set: ['int', 4], v: { hat: 'band', trim: '#4f7fd0' }, d: 'Your Intelligence becomes 19.' },
+    mind: { n: 'Headband of intellect', slot: 'head', tier: 1, for: ['wizard', 'tinker', 'mindwright'], cost: 400, set: ['int', 4], v: { hat: 'band', trim: '#4f7fd0' }, d: 'Your Intelligence becomes 19.' },
     blasting: { n: 'Circlet of blasting', slot: 'head', tier: 1, for: ALL, cost: 350, blasting: 1, v: { hat: 'circlet', trim: '#ff7a1c' }, d: 'Once a battle, cast Scorching Ray: three rays, +5 to hit, 2d6 fire each.' },
 
     gloves: { n: 'Leather gloves', slot: 'hands', tier: 0, for: ALL, cost: 3, v: { glove: '#54402f', brace: '#6a5238' }, d: 'Changes no numbers. Warm.' },
     claws: { n: 'Gothic gauntlets', slot: 'hands', tier: 0, style: 1, for: [...MARTIAL, 'cleric'], cost: 15, v: { glove: '#7f868c', brace: '#8f969c', plate: 1, big: 1.12 }, d: 'Changes no numbers. Pointed at every knuckle.' },
     black: { n: 'Long black gloves', slot: 'hands', tier: 0, style: 1, for: ALL, cost: 5, v: { glove: '#26232a', brace: '#2e2a30' }, d: 'Changes no numbers. They do not show stains.' },
-    bracers: { n: 'Bracers of defense', slot: 'hands', tier: 1, for: ['wizard', 'barbarian', 'sorcerer', 'monk'], cost: 600, bareac: 2, v: { brace: '#8f9fb2', plate: 1 }, d: '+2 armour class while you wear no armour and carry no shield.' },
+    bracers: { n: 'Bracers of defense', slot: 'hands', tier: 1, for: ['wizard', 'barbarian', 'sorcerer', 'monk', 'mindwright'], cost: 600, bareac: 2, v: { brace: '#8f9fb2', plate: 1 }, d: '+2 armour class while you wear no armour and carry no shield.' },
     archery: { n: 'Bracers of archery', slot: 'hands', tier: 1, for: [...MARTIAL, 'rogue', 'bard'], cost: 350, bow: 2, v: { brace: '#4f6b3a', glove: '#5e4a39' }, d: '+2 damage with bows.' },
     ogre: { n: 'Gauntlets of ogre power', slot: 'hands', tier: 1, for: [...MARTIAL, 'cleric'], cost: 400, set: ['str', 4], v: { glove: '#6f7276', brace: '#6f7276', plate: 1, big: 1.3 }, d: 'Your Strength becomes 19.' },
 
@@ -107,20 +108,20 @@
 
     luck: { n: 'Luckstone', slot: 'charm', tier: 1, for: ALL, cost: 250, save: 1, v: { gem: '#9fd05a' }, d: '+1 to saving throws.' },
     periapt: { n: 'Periapt of wound closure', slot: 'charm', tier: 1, for: ALL, cost: 200, stable: 1, v: { gem: '#d23a3a' }, d: 'You never make death saves. You stay stable at 0 hit points.' },
-    pearl: { n: 'Pearl of power', slot: 'charm', tier: 1, for: ['cleric', 'wizard', 'ranger', 'paladin', 'druid', 'warlock', 'bard', 'sorcerer'], cost: 350, pearl: 1, v: { gem: '#f0ece0' }, d: 'Once a battle, use an action to regain a spell slot.' },
+    pearl: { n: 'Pearl of power', slot: 'charm', tier: 1, for: ['cleric', 'wizard', 'ranger', 'paladin', 'druid', 'warlock', 'bard', 'sorcerer', 'tinker', 'mindwright'], cost: 350, pearl: 1, v: { gem: '#f0ece0' }, d: 'Once a battle, use an action to regain a spell slot.' },
     health: { n: 'Amulet of health', slot: 'charm', tier: 2, for: ALL, cost: 800, set: ['con', 4], v: { gem: '#e08a2a' }, d: 'Your Constitution becomes 19.' },
     ember: { n: 'Ring of fire resistance', slot: 'charm', tier: 2, for: ALL, cost: 600, res: ['fire'], v: { ring: '#ff7a1c' }, d: 'You take half damage from fire.' },
     blood: { n: 'Greater mage blood', slot: 'charm', tier: 9, for: CAST, cost: 900, dc: 2, v: { gem: '#8a1f3f' }, d: 'Your spells are 2 harder to save against.' }
   });
   // Hats and hoods in the wearer's own colours. The creator hands one over.
-  for (const [h, n] of [['circlet', 'Circlet'], ['band', 'Headband'], ['hood', 'Hood'], ['cap', 'Feathered cap'], ['wizard', 'Wizard hat'], ['helm', 'Helm'], ['horns', 'Horned helm'], ['antlers', 'Antlers'], ['patch', 'Eye patch'], ['mask', 'Mask'], ['tricorn', 'Tricorn'], ['capotain', 'Tall black hat']]) ITEMS['h_' + h] = { n, slot: 'head', tier: 0, own: 1, for: ALL, cost: 4, v: { hat: h, own: 1 }, d: 'Changes no numbers. Worn in your own colours.' };
+  for (const [h, n] of [['circlet', 'Circlet'], ['band', 'Headband'], ['hood', 'Hood'], ['cap', 'Feathered cap'], ['wizard', 'Wizard hat'], ['goggles', 'Goggles'], ['helm', 'Helm'], ['horns', 'Horned helm'], ['antlers', 'Antlers'], ['patch', 'Eye patch'], ['mask', 'Mask'], ['tricorn', 'Tricorn'], ['capotain', 'Tall black hat']]) ITEMS['h_' + h] = { n, slot: 'head', tier: 0, own: 1, for: ALL, cost: 4, v: { hat: h, own: 1 }, d: 'Changes no numbers. Worn in your own colours.' };
   // Which plain things a class sets out with. A people that goes barefoot has no boots.
   const KIT = {
     fighter: { weapon: 'longsword', off: 'shield', bow: 'axes', armour: 'chain', boots: 'shoes' }, cleric: { weapon: 'mace', off: 'shield', armour: 'chain', boots: 'shoes' }, rogue: { weapon: 'shortsword', off: 'shortsword_o', bow: 'shortbow', armour: 'leather', boots: 'shoes' }, wizard: { weapon: 'qstaff', boots: 'shoes' },
     barbarian: { weapon: 'greataxe', bow: 'javelins', boots: 'shoes' }, ranger: { weapon: 'shortsword', off: 'shortsword_o', bow: 'longbow', armour: 'studded', boots: 'shoes' }, paladin: { weapon: 'longsword', off: 'kite', bow: 'javelins', armour: 'chain', boots: 'shoes' }, druid: { weapon: 'qstaff', off: 'shield', armour: 'leather', boots: 'shoes' }, warlock: { weapon: 'dagger', armour: 'leather', boots: 'shoes' },
-    monk: { weapon: 'qstaff', bow: 'knives', boots: 'shoes' }, bard: { weapon: 'rapier', off: 'lute', armour: 'leather', boots: 'shoes' }, sorcerer: { weapon: 'dagger', boots: 'shoes' }
+    monk: { weapon: 'qstaff', bow: 'knives', boots: 'shoes' }, bard: { weapon: 'rapier', off: 'lute', armour: 'leather', boots: 'shoes' }, sorcerer: { weapon: 'dagger', boots: 'shoes' }, tinker: { weapon: 'smith', armour: 'studded', boots: 'shoes' }, mindwright: { weapon: 'dagger', boots: 'shoes' }
   };
-  const barefoot = race => /halfling|goblin/i.test(race || ''), OWNS = { rogue: ['hood', 1], cleric: ['none', 1], wizard: ['wizard', 0], barbarian: ['none', 1], ranger: ['none', 1], paladin: ['none', 1], druid: ['antlers', 0], bard: ['cap', 1] };
+  const barefoot = race => /halfling|goblin/i.test(race || ''), OWNS = { rogue: ['hood', 1], cleric: ['none', 1], wizard: ['wizard', 0], barbarian: ['none', 1], ranger: ['none', 1], paladin: ['none', 1], druid: ['antlers', 0], bard: ['cap', 1], tinker: ['goggles', 0] };
   // look: what was picked in the creator, whose hat and cloak are real things too.
   const kit = (cls, race, look) => { const g = { ...KIT[cls] }, [h, c] = look && look.hat !== undefined ? [look.hat, look.cape] : OWNS[cls] || ['none', 0]; if (barefoot(race)) delete g.boots; if (ITEMS['h_' + h]) g.head = 'h_' + h; if (c) g.back = 'cape'; return g; };
   // A fighting style that is about a certain weapon brings that weapon along.
@@ -134,14 +135,17 @@
     hollow: { n: 'Grave regalia', of: 'the Hollow King', p: { head: ['Hollow crown', { hat: 'crown', metal: '#a98544' }], armour: ['King\'s barrow plate', { k: 'barrow' }], back: ['Burial cloak', { c: '#3f5750' }], boots: ['Barrow boots', { c: '#3c453f' }], weapon: ['Grave-light finish', { c: '#7f9a86', g: '#7ff0c0' }] } },
     oathless: { n: 'Oathbreaker\'s black', of: 'Sir Aldric', p: { head: ['Black helm', { hat: 'helm', metal: '#39393f', visor: 1 }], armour: ['Black plate', { k: 'black' }], back: ['Blood-red cloak', { c: '#7a2020' }], boots: ['Black sabatons', { c: '#2c2c30' }], weapon: ['Oathbreaker finish', { c: '#3d3d46', g: '#ff4433' }] } },
     wyrm: { n: 'Wyrmscale', of: 'Vharoxa', p: { head: ['Wyrm-horn helm', { hat: 'wyrm', metal: '#8a3a2a' }], armour: ['Wyrmscale armour', { k: 'scale' }], back: ['Wing cloak', { c: '#6a2320' }], boots: ['Clawed boots', { c: '#5a2a20' }], weapon: ['Dragonfire finish', { c: '#d9703a', g: '#ffc23a' }] } },
+    elder: { n: 'Regalia of the Hush', of: 'the Hushmother', p: { head: ['Crown of loud thoughts', { hat: 'thought', metal: '#6a4a7a' }], armour: ['Robe of the deep pool', { k: 'elder' }], back: ['Brine cloak', { c: '#2e1a3a' }], boots: ['Tide-black boots', { c: '#241a2c' }], weapon: ['Thought-lit finish', { c: '#8f6aa8', g: '#ff7ad8' }] } }
   };
   const LOOKS = {}; for (const s in SETS) for (const sl in SETS[s].p) { const [n, v] = SETS[s].p[sl]; LOOKS[s + '.' + sl] = { n, slot: sl, v, set: s }; }
   // What each boss leaves behind, by the name the modes know it under. Adventure bosses first.
   const SPOILS = {
     warlord: { who: 'Gorrash Ironjaw', set: 'ironjaw', cls: 'monk', t: 'Gorrash had walled up the monastery on the pass. The door is open now, and somebody inside has kept training.' }, broodmother: { who: 'Mother Silk', set: 'silk', cls: 'bard', t: 'One of the bundles in the web was still breathing. And humming.' }, hollow: { who: 'the Hollow King', set: 'hollow', cls: 'sorcerer', t: 'What lay under the crown was never the king\'s. It goes looking for warmer blood.' },
-    oathless: { who: 'Sir Aldric', set: 'oathless', race: 'halfelf', t: 'Aldric had shut the road between the elves and the towns. The children of both can travel it again.' }, wyrm: { who: 'Vharoxa', set: 'wyrm', race: 'dragonborn', t: 'Her clutch was not all wyrmlings. Some of them walk upright, and want nothing to do with her.' }
+    oathless: { who: 'Sir Aldric', set: 'oathless', race: 'halfelf', t: 'Aldric had shut the road between the elves and the towns. The children of both can travel it again.' }, wyrm: { who: 'Vharoxa', set: 'wyrm', race: 'dragonborn', t: 'Her clutch was not all wyrmlings. Some of them walk upright, and want nothing to do with her.' },
+    elder: { who: 'the Hushmother', set: 'elder', t: 'The pool is still. For the first time in a thousand years, everybody under the mountain is alone in their own head.' },
+    hushkin: { who: 'a Hushkin', how: 'Defeat a Hushkin during a coming of the Hush in the Roguelike.', cls: 'mindwright', t: 'When it died, everything it had been holding shut came open. Somebody in the crowd can hear it, and is not afraid.' }, keeper: { who: 'the Hushkin at the camp', how: 'Now and then a Hushkin sits by a camp fire. Finish five of its quests.', race: 'hushkinfolk', t: 'Five errands, all of them done properly. It would like its people to be seen beside you.' }
   };
-  const LOCKED = { cls: ['monk', 'bard', 'sorcerer'], race: ['halfelf', 'dragonborn'] };
+  const LOCKED = { cls: ['monk', 'bard', 'sorcerer', 'mindwright'], race: ['halfelf', 'dragonborn', 'hushkinfolk'] };
 
   // ---------- what is seen ----------
   const cat = i => { const I = ITEMS[i]; if (!I) return ''; return I.w ? I.slot + (I.w.two ? '2' : I.w.t === 'qstaff' ? 's' : I.w.proj === 'arrow' ? 'b' : I.slot === 'bow' ? i : '') : I.slot === 'off' ? 'off' + (I.shield ? 'shield' : I.v.k) : I.slot; };
@@ -186,7 +190,7 @@
     const A = g.armour && ITEMS[g.armour].wear, off = g.off && ITEMS[g.off], sh = off && off.shield || 0, U = B.armour && B.armour.bare ? B.armour : { base: 10, dex: 1 };
     const ac = A ? A.base + Math.min(A.dex || 0, m.dex) : U.wis && sh ? 10 + m.dex : U.base + m.dex + (U.con ? m.con : 0) + (U.wis ? m.wis : 0); return { ac: ac + sh + (A && style === 'def' ? 1 : 0) + sum('ac') + (!A && !sh ? sum('bareac') : 0), loud: A && A.loud ? 1 : 0, sh, body: !!A };
   }
-  const ID = { fighter: 'long', paladin: 'long', rogue: 'ssw', cleric: 'mace', barbarian: 'great', ranger: 'blade', druid: 'qstaff', warlock: 'dag', wizard: 'qstaff', monk: 'monk', bard: 'blade', sorcerer: 'dag' }, SHOT = { shortbow: 'bow', longbow: 'lbow', javelins: 'jav', axes: 'axe', knives: 'knife' };
+  const ID = { fighter: 'long', paladin: 'long', rogue: 'ssw', cleric: 'mace', barbarian: 'great', ranger: 'blade', druid: 'qstaff', warlock: 'dag', wizard: 'qstaff', monk: 'monk', bard: 'blade', sorcerer: 'dag', tinker: 'smith', mindwright: 'dag' }, SHOT = { shortbow: 'bow', longbow: 'lbow', javelins: 'jav', axes: 'axe', knives: 'knife' };
   // The attacks that the things in the hands allow. x: {cls, g, m, style, P, free: a bonus from elsewhere, bow: more damage with bows, lv}. Returns {main, off, shot, frenzy?}, each an action or null.
   function arms(x) {
     const { cls, g, m, style, P, free = 0, lv } = x, I = s => g[s] ? ITEMS[g[s]] : null, W = I('weapon'), O = I('off') && I('off').w ? I('off') : null, R = I('bow'), dice = (d, n) => d + (n > 0 ? '+' + n : n < 0 ? n : ''), rogue = cls === 'rogue', ab = w => w.ab === 'fin' ? m.dex >= m.str ? 'dex' : 'str' : w.ab;
