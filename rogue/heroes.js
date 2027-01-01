@@ -19,7 +19,7 @@
     barbarian: { name: 'Marra Ashtusk', race: 'Half-orc', cls: 'Barbarian', sub: 'Berserker', color: '#e0603a', hd: 12, spd: 6, main: 'str', armour: { n: 'Unarmoured Defense', base: 10, dex: 1, con: 1, bare: 1 }, weapon: 'Greataxe', mod: { str: 3, dex: 2, con: 3, int: -1, wis: 1, cha: 0 }, prof: ['str', 'con'], blurb: 'Rages to shrug off blows. Once a battle, refuses to fall.',
       feats: { 1: ['Rage, twice a battle', 'Unarmored Defense'], 2: ['Reckless Attack', 'Danger Sense: advantage on Dexterity saves'], 3: ['Berserker, Frenzy: a bonus attack while raging', 'A third rage'], 4: ['Raise an ability'], 5: ['Extra Attack: two attacks per action', 'Fast Movement: 10 ft more'] } },
     ranger: { name: 'Sorrel Quickbough', race: 'Wood elf', cls: 'Ranger', sub: 'Hunter', color: '#58b88a', hd: 10, spd: 7, main: 'dex', cast: 'wis', armour: { n: 'Studded leather', base: 12, dex: 1 }, weapon: 'Longbow and shortsword', mod: { str: 1, dex: 3, con: 2, int: 0, wis: 2, cha: 0 }, prof: ['str', 'dex'], blurb: 'Shoots from across the board and marks a quarry for extra damage.',
-      feats: { 1: ['Favored Enemy: advantage when tracking beasts', 'Natural Explorer: twice as good at Survival in the forest'], 2: ['Fighting Style, your choice', 'Two spells, your choice'], 3: ["Hunter's Prey, your choice", 'One more spell'], 4: ['Raise an ability'], 5: ['Extra Attack: two attacks per action', 'Level 2 spell slots', 'One more spell'] } }
+      feats: { 1: ['Shape Earth: raise or sink soil and stone floors by a level, as often as you like', 'Favored Enemy: advantage when tracking beasts', 'Natural Explorer: twice as good at Survival in the forest'], 2: ['Fighting Style, your choice', 'Two spells, your choice'], 3: ["Hunter's Prey, your choice", 'One more spell'], 4: ['Raise an ability'], 5: ['Extra Attack: two attacks per action', 'Level 2 spell slots', 'One more spell'] } }
   };
   Object.assign(BASE, root.CLASSES.BASE);
   const SLOT = { full: [[2], [3], [4, 2], [4, 3], [4, 3, 2]], half: [null, [2], [3], [3], [4, 2]] };
@@ -106,7 +106,7 @@
       if (SLOT.half[lv - 1]) { D.slots = [...SLOT.half[lv - 1]]; D.dc = 8 + P + cm; learn(byLevel(pick('spells'))); }
     }
     if (root.CLASSES.NEW.includes(kind)) root.CLASSES.kit(kind, { D, acts, lv, m, P, pick, A, learn, sum, cm, h, magic });
-    root.CLASSES.trait(D, B, { lv, P, acts, spell: magic });
+    root.CLASSES.earth(kind, D, lv, acts); root.CLASSES.trait(D, B, { lv, P, acts, spell: magic });
     acts.push(...W0.charms(g, dice, heal, kind)); if (D.blade && (!g.weapon || !ITEMS[g.weapon].tier)) D.wear.weapon = 'rapier1';
     if (sum('pearl') && D.slots) acts.push({ id: 'pearl', n: 'Pearl of power', t: 'act', k: 'pearl', max: 1, d: 'Regain your highest spent spell slot.' });
     if (sum('rush')) acts.push({ id: 'rush', n: 'Boots of speed', t: 'bon', k: 'dash', d: `Gain ${D.spd * 5} ft more movement.` });
