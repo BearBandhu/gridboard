@@ -16,8 +16,8 @@
   const open = (what, k) => !O.LOCKED[what].includes(k) || !!V[what][k];
   // Who has to be beaten for it, in words.
   const how = (what, k) => { const w = Object.keys(O.SPOILS).filter(i => O.SPOILS[i][what] === k); for (const i of w) if (O.SPOILS[i].how) return O.SPOILS[i].how; const a = w.filter(i => !O.SPOILS[i].camp).map(i => O.SPOILS[i].who), b = w.filter(i => O.SPOILS[i].camp).map(i => O.SPOILS[i].who); return `Beat ${[a.length && a.join(' or '), ''].filter(Boolean).join(', or ')}.`; };
-  // Every look that could be laid over what is worn on a slot.
-  const looks = (slot, id) => [...Object.keys(O.LOOKS).filter(l => V.sets[O.LOOKS[l].set]), ...Object.keys(O.ITEMS).filter(i => V.own[i] && i !== id)].filter(l => O.covers(l, id, slot));
+  // Every look that could be laid over what is worn on a slot: what was won or owned, and anything plain.
+  const looks = (slot, id) => [...Object.keys(O.LOOKS).filter(l => V.sets[O.LOOKS[l].set]), ...Object.keys(O.ITEMS).filter(i => (V.own[i] || O.ITEMS[i].tier === 0 && !O.ITEMS[i].own && !/_o$/.test(i)) && i !== id)].filter(l => O.covers(l, id, slot));
   async function link(db, id, then) { try { const my = db.doc('data/users/' + id + '/vault'), s = await my.get(); if (s.metadata && s.metadata.fromCache) return; const was = JSON.stringify(V), R = s.exists ? s.data() : null; merge(V, R); doc = my; if (JSON.stringify(V) !== was) { try { localStorage.setItem(KEY, JSON.stringify(V)); } catch { } then && then(); } if (JSON.stringify(merge(blank(), R)) !== JSON.stringify(V)) push(); } catch (e) { console.warn('Collection kept on this device only.', e && e.code); } }
   root.VAULT = { mark, list, marked: k => !!V.flag[k], see, spoil, open, how, looks, link, save, get V() { return V; }, has: s => !!V.sets[s], get any() { return Object.keys(V.sets).length > 0; } };
 })(window);

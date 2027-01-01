@@ -177,4 +177,4 @@ a{color:var(--mint)}
 #card .face.full.big{width:132px;height:150px}
 
 /* a third picture on the first screen */
-#modes.more{grid-template-rows:1fr 1fr 1fr}@media(min-width:760px) and (orientation:landscape){#modes.more{grid-template:1fr/1fr 1fr 1fr}}@media(max-height:720px){#modes.more b{font-size:32px}}
+#modes.more{grid-template-rows:1fr 1fr .8fr .8fr}@media(min-width:760px) and (orientation:landscape){#modes.more{grid-template:1fr/1fr 1fr .8fr .8fr}}@media(max-height:720px){#modes.more b{font-size:32px}}

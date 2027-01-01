@@ -92,13 +92,13 @@
 
   // ---------- road battles ----------
   function muster(J) {
-    const o = J.road.on, X = E[o.e], F = X.fights[o.fight.k], c = view(J), bi = board(X.at), g = (root.DATA.use(bi, o.plan), F.goal), buyIt = buy(J, val(F.foes, c)), L = lay(bi, buyIt.foes, F.place, g.type === 'runner', F);
+    const o = J.road.on, X = E[o.e], F = X.fights[o.fight.k]; if (F.lvl != null) { const L = root.MODS.field(J, F.lvl, { road: 1 }); return { bi: L.bi, M: { ...L.M, road: o.e, calm: o.fight.calm } }; } const c = view(J), bi = board(X.at), g = (root.DATA.use(bi, o.plan), F.goal), buyIt = buy(J, val(F.foes, c)), L = lay(bi, buyIt.foes, F.place, g.type === 'runner', F);
     const allies = val(F.allies, c) || []; if (F.lead) L.foes[0][5] = F.lead; if (g.type === 'leader' || g.type === 'runner') L.foes[0][6] = 1;
     return { bi, M: { party: J.party.map(k => Q.sheet(J, k)), recruit: null, pots: J.pots, chest: false, ...Q.boons(J), ...(J.run ? { state: root.VENTURE.state(J) } : {}), foes: L.foes, starts: L.starts, grit: buyIt.grit, goal: { ...g }, allies, calm: o.fight.calm, slip: o.fight.calm, road: o.e } };
   }
   // What a finished road battle leads to.
   function settle(J, S) {
-    const r = J.road, o = r.on, F = E[o.e].fights[o.fight.k], c = view(J); J.pots = Math.max(0, S.pots); r.fights++; o.fought = 1; o.fight = null; o.news = []; J.next.bless = 0; J.next.sore = []; const V = J.run && root.VENTURE; if (V) V.carry(J, S);
+    const r = J.road, o = r.on, F = E[o.e].fights[o.fight.k], c = view(J); J.pots = Math.max(0, S.pots); r.fights++; o.fought = 1; o.fight = null; o.news = []; J.next.bless = 0; J.next.sore = []; const V = J.run && root.VENTURE; if (V) V.carry(J, S); if (F.lvl != null && S.over === 'win') root.MODS.loot(J, S);
     if (S.over !== 'win') { o.beaten = 1; if (!V) J.pots = Math.max(J.pots, 1); c.gold(-J.gold * .2); if (!V) c.sore('all'); return enter(J, 'beaten'); }
     if (V && E[o.e].world && !o.way) V.breath(J); if (!V) for (const u of S.units) if (u.D && u.side === 'hero' && (u.fell || u.dead) && J.party.includes(u.kind)) c.sore(u.kind); enter(J, S.g.state === 'fail' ? F.fail || F.won : F.won);
   }

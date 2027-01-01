@@ -1,7 +1,7 @@
 // From clay lumps to clean meshes. Every plank becomes one closed block of plain four-sided strips with planed edges, so colours meet in a sharp line and thin blades stay straight.
 // What lies hidden inside a neighbour is left out. Each piece carries its grain (aQ) and material (aM) for the height and normal maps of relief.js.
 (function () {
-  const { add, sub, dot, len, unit, cross, lerp } = CLAY, { abs, max, min, ceil, hypot, round } = Math, clamp = SCULPT.clamp, run = SCULPT.run;
+  const { add, sub, dot, len, unit, cross, lerp } = CLAY, { abs, max, min, ceil, hypot, round } = Math, clamp = SCULPT.clamp;
   const quat = (() => { const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = [0, 0, 0].map(() => new THREE.Vector3()); return (X, Y, Z) => { m.makeBasis(v[0].set(...X), v[1].set(...Y), v[2].set(...Z)); q.setFromRotationMatrix(m); return [q.x, q.y, q.z, q.w]; }; })();
   // A piece while it is made: flat lists of corners (place, direction, wear) and triangles.
   const piece = () => { const P = [], I = []; return { P, I, v: (p, n, w = 0) => P.push([p[0], p[1], p[2], n[0], n[1], n[2], w]) - 1, t(a, b, c) { const A = P[a], B = P[b], C = P[c], x = cross(sub(B, A), sub(C, A)); if (hypot(...x) < 1e-10) return; x[0] * (A[3] + B[3] + C[3]) + x[1] * (A[4] + B[4] + C[4]) + x[2] * (A[5] + B[5] + C[5]) < 0 ? I.push(a, c, b) : I.push(a, b, c); } }; };
@@ -37,20 +37,26 @@
     M.I = I; return G;
   }
   const tidy = new THREE.Color(), rgb = new Map(), colour = c => { let v = rgb.get(c); if (!v) { tidy.set(c); rgb.set(c, v = [tidy.r, tidy.g, tidy.b]); } return v; };
-  // L: lumps. step: longest side of a face. Returns one geometry.
-  function make(L, step = .09) {
+  // How open the clay is at one spot: the distance to what is near. far: nothing farther off than this matters.
+  const mix = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
+  const open = (L, x, y, z, far) => { let d = 9; for (let i = 0; i < L.length; i++) { const s = L[i], X = x - s.x, Y = y - s.y, Z = z - s.z, q = s.r + far; if (X * X + Y * Y + Z * Z > q * q) continue; const e = s.d(x, y, z) - (s.g || 0); d = s.k ? mix(d, e, s.k) : min(d, e); } return d; };
+  // L: lumps. step: longest side of a face. Returns one geometry. steps() is the same work cut into small pieces, for figures made while the game goes on.
+  const make = (...a) => { const g = steps(...a); let r; do r = g.next(); while (!r.done); return r.value; };
+  function* steps(L, step = .09) {
     L = L.flat(9).filter(Boolean); const solid = L.filter(l => l.op === 0), marks = L.filter(l => l.op === 3), P = [], N = [], C = [], Q = [], K = [], I = [], W = [], U = [], sheets = [], rows = []; let num = 0, top = 0; for (const l of solid) if (l.on && !sheets.includes(l.on)) { sheets.push(l.on); rows.push(top); top += l.on.R; } for (const g of sheets) CLOTH.room(g, solid.filter(l => !l.on));
     for (const l of solid) {
       num++; const lit = l.lit, metal = l.m === 'metal' || l.m === 'plate', near = solid.filter(o => o !== l && !o.slim && hypot(o.x - l.x, o.y - l.y, o.z - l.z) < o.r + l.r + .06), my = marks.filter(o => l.m !== 'hair' && hypot(o.x - l.x, o.y - l.y, o.z - l.z) < o.r + l.r && !metal);
       const M = l.geo ? l.geo(my.length > 0) : l.pl ? plank(l.pl, my.length ? min(step, .03) : step, metal) : null; if (!M) continue; let T = new Array(M.I.length / 3).fill(-1); my.forEach((o, i) => { T = paintOn(M, T, o.d, i); });
       // Leave out what is buried in one of the neighbours.
-      const V = M.P, deep = near.map(o => { const u = new Uint8Array(V.length); for (let i = 0; i < V.length; i++) { const p = V[i]; if (hypot(p[0] - o.x, p[1] - o.y, p[2] - o.z) < o.r && o.d(p[0], p[1], p[2]) < -.0015) u[i] = 1; } return u; }), base = colour(l.c || '#ffffff'), j = lit ? 1 : .96 + (num * 37 % 11) / 130, map = new Map(), all = [l, ...near];
-      for (let i = 0; i < M.I.length; i += 3) { const a = M.I[i], b = M.I[i + 1], c = M.I[i + 2]; if (deep.some(u => u[a] && u[b] && u[c])) continue; const tag = T[i / 3];
+      const V = M.P, deep = []; for (const o of near) { const u = new Uint8Array(V.length); for (let i = 0; i < V.length; i++) { const p = V[i]; if (hypot(p[0] - o.x, p[1] - o.y, p[2] - o.z) < o.r && o.d(p[0], p[1], p[2]) < -.0015) u[i] = 1; } deep.push(u); yield; }
+      const base = colour(l.c || '#ffffff'), j = lit ? 1 : .96 + (num * 37 % 11) / 130, map = new Map(), all = [l, ...near];
+      for (let i = 0; i < M.I.length; i += 3) { if (i % 60 === 57) yield; const a = M.I[i], b = M.I[i + 1], c = M.I[i + 2]; if (deep.some(u => u[a] && u[b] && u[c])) continue; const tag = T[i / 3];
         for (const k of [a, b, c]) { const key = k * 64 + tag + 1; let id = map.get(key); if (id === undefined) { map.set(key, id = P.length / 3); const [x, y, z, nx, ny, nz, wear] = V[k]; P.push(x, y, z); N.push(nx, ny, nz); Q.push(...(M.Q ? M.Q[k] : M.q)); K.push(RELIEF.ID[l.m] ?? 0); W.push((l.part || 0) + (l.rings ? 16 : 0) + (l.on ? 32 : 0)); if (sheets.length) { if (l.on) { const s = CLOTH.seat(l.on, x, y, z), q = nx * s[2][0] + ny * s[2][1] + nz * s[2][2]; U.push(min(s[0], l.on.C - 1.001), min(s[1], l.on.R - 1.001) + rows[sheets.indexOf(l.on)], abs(q) < .05 ? .05 : q); } else U.push(0, 0, 0); } let [r, g, u] = base; if (tag >= 0) { const o = my[tag], m = colour(o.c), t = o.a ?? 1; r += (m[0] - r) * t; g += (m[1] - g) * t; u += (m[2] - u) * t; }
             // Light reaches a spot according to how open the clay around it is.
-            const o1 = clamp(run(all, x + nx * .03, y + ny * .03, z + nz * .03) / .03, 0, 1), o2 = clamp(run(all, x + nx * .085, y + ny * .085, z + nz * .085) / .085, 0, 1), w = lit ? 2 : (.58 + .42 * o1) * (.7 + .3 * o2) * j * (1 + wear * (metal ? .5 : l.m === 'skin' ? .05 : .13) * o1), up = wear && !lit ? .012 : 0; C.push(r * w + up, g * w + up, u * w + up); } I.push(id); } }
+            const o1 = clamp(open(all, x + nx * .03, y + ny * .03, z + nz * .03, .16) / .03, 0, 1), o2 = clamp(open(all, x + nx * .085, y + ny * .085, z + nz * .085, .2) / .085, 0, 1), w = lit ? 2 : (.58 + .42 * o1) * (.7 + .3 * o2) * j * (1 + wear * (metal ? .5 : l.m === 'skin' ? .05 : .13) * o1), up = wear && !lit ? .012 : 0; C.push(r * w + up, g * w + up, u * w + up); } I.push(id); } }
+      yield;
     }
     const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', P, 3], ['normal', N, 3], ['tint', C, 3], ['aM', K, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setAttribute('aQ', new THREE.Int16BufferAttribute(Q.map(v => round(v * 32767)), 4, true)); g.setIndex(I); g.userData.part = Uint8Array.from(W); /* part of the body, 16: living tissue, 32: hanging cloth; for corpse.js */ if (sheets.length) { g.setAttribute('aC', new THREE.Float32BufferAttribute(U, 3)); g.userData.cloth = sheets; } return g;
   }
-  window.FORGE = { make, blade, board, stone, quat };
+  window.FORGE = { make, steps, blade, board, stone, quat };
 })();

@@ -79,7 +79,7 @@
     function jolt(s) { const L = stands(s.tiles).map(it => [it, dp.array.slice(it.v0 * 3, it.v1 * 3)]); return k => { const d = Math.sin(k * 25) * .07 * (1 - k); for (const [it, p] of L) if (!it.gone) for (let v = it.v0; v < it.v1; v++) { const i = (v - it.v0) * 3, f = Math.max(0, p[i + 1]) * .5; dp.setX(v, p[i] + d * f); dp.setZ(v, p[i + 2] + d * f * .6); } dp.needsUpdate = true; }; }
     // Lays everything out as a saved battle left it. G: the rules, which know the ground already.
     function restore(G) { const S = G.S, L = S.land || {}, was = G.standing(), done = new Set(), gone = Object.keys(L).filter(t => L[t].ruin).map(Number); for (const t of gone) { const s = was[t]; if (s && !done.has(s.root)) { done.add(s.root); fell(s, [], true); } } const M = []; for (const t in L) { const q = tiles[t], l = L[t]; if (q.h !== l.h || q.c !== l.c) M.push(+t); q.h = l.h; q.c = l.c; q.solid = 'LTo'.includes(q.c); } if (M.length) morph(M)(1); for (const r in S.wear || {}) { const s = G.stuff(+r); if (s && s.left / s.hp <= .67) scar(s, s.left / s.hp); } }
-    return { morph, fell, scar, jolt, restore, set(t, h, k) { tiles[t].h = h; tiles[t].c = k; tiles[t].solid = 'LTo'.includes(k); }, spot: t => spot([t]), tint: s => mean(stands(s.tiles)) };
+    return { heap, morph, fell, scar, jolt, restore, set(t, h, k) { tiles[t].h = h; tiles[t].c = k; tiles[t].solid = 'LTo'.includes(k); }, spot: t => spot([t]), tint: s => mean(stands(s.tiles)) };
   }
   window.TERRAIN = { attach };
 })();

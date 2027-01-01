@@ -123,9 +123,19 @@
   };
   const barefoot = race => /halfling|goblin/i.test(race || ''), OWNS = { rogue: ['hood', 1], cleric: ['none', 1], wizard: ['wizard', 0], barbarian: ['none', 1], ranger: ['none', 1], paladin: ['none', 1], druid: ['antlers', 0], bard: ['cap', 1], tinker: ['goggles', 0] };
   // look: what was picked in the creator, whose hat and cloak are real things too.
-  const kit = (cls, race, look) => { const g = { ...KIT[cls] }, [h, c] = look && look.hat !== undefined ? [look.hat, look.cape] : OWNS[cls] || ['none', 0]; if (barefoot(race)) delete g.boots; if (ITEMS['h_' + h]) g.head = 'h_' + h; if (c) g.back = 'cape'; return g; };
-  // A fighting style that is about a certain weapon brings that weapon along.
-  const STYLE = { great: { weapon: 'greatsword', off: null }, two: { weapon: 'handaxe', off: 'handaxe_o' }, arch: { bow: 'longbow' }, duel: { off: ['shortsword_o', 'handaxe_o', 'dagger_o'] } };
+  // own: the plain things chosen there, by slot, null for an empty one. Whatever the class may not set out with is left out.
+  const mayStart = (cls, s, i) => !!(i && ITEMS[i] && ITEMS[i].slot === s && ITEMS[i].tier === 0 && ITEMS[i].for.includes(cls));
+  const kit = (cls, race, look, own) => {
+    const g = { ...KIT[cls] }, [h, c] = look && look.hat !== undefined ? [look.hat, look.cape] : OWNS[cls] || ['none', 0]; if (barefoot(race)) delete g.boots; if (ITEMS['h_' + h]) g.head = 'h_' + h; if (c) g.back = 'cape'; if (!own || typeof own !== 'object') return g;
+    for (const s of SLOTS) if (s !== 'charm' && s in own) { if (!own[s]) delete g[s]; else if (mayStart(cls, s, own[s])) g[s] = own[s]; } return hands(g);
+  };
+  // What hands can hold at once: nothing beside a great weapon, and a second blade only beside a light one. A lute hangs on the back.
+  const hands = g => { const w = g.weapon && ITEMS[g.weapon].w, o = g.off && ITEMS[g.off]; if (o && o.v.k !== 'lute' && (w && w.two || o.w && !(w && w.light))) delete g.off; return g; };
+  // Everything a class can set out with in a slot. Hats that come in the hero's own colours are not listed twice.
+  const starts = (cls, s) => { const L = Object.keys(ITEMS).filter(i => mayStart(cls, s, i) && i !== 'h_patch'), own = L.filter(i => ITEMS[i].own).map(i => ITEMS[i].v.hat); return L.filter(i => ITEMS[i].own || s !== 'head' || !own.includes(ITEMS[i].v.hat) && ITEMS[i].v.hat !== 'patch'); };
+  // A fighting style is a skill and brings no weapon. What it still needs to be of use with these things, in words.
+  const lacks = (style, g) => { const w = g.weapon && ITEMS[g.weapon].w, o = g.off && ITEMS[g.off]; return { great: !(w && w.two) && 'a two-handed weapon', two: !(w && w.light && o && o.w) && 'a light weapon in each hand', arch: !g.bow && 'a bow or something to throw', prot: !(o && o.shield) && 'a shield', duel: (!w || w.two || o && o.w) && 'a one-handed weapon and no second one' }[style] || ''; };
+  const MEET = { great: ['greatsword'], two: ['handaxe', 'handaxe_o', 'shortsword', 'shortsword_o'], arch: ['longbow', 'shortbow'], prot: ['shield'] };
 
   // ---------- outfits won from bosses ----------
   // Looks only. head, armour, hands, back and boots replace what is seen there; weapon is a finish, laid over whatever weapon is in the hand.
@@ -163,8 +173,6 @@
     if (id) { const g = h.gear, w = g.weapon && ITEMS[g.weapon], drop = s => { if (g[s]) { J.bag.push(g[s]); delete g[s]; } }; if (slot === 'weapon' && w.w.two && g.off && ITEMS[g.off].v.k !== 'lute') drop('off'); if (slot === 'off' && w && w.w.two && ITEMS[id].v.k !== 'lute') drop('weapon'); }
     return true;
   }
-  // The weapon that goes with a fighting style. A plain one is changed for it, and goes in the bag; a magic one stays in the hand.
-  function train(J, k, style, can) { const S = STYLE[style], g = wornBy(J, k); if (!S || style === 'two' && g.off && ITEMS[g.off].w && g.weapon && ITEMS[g.weapon].w.light) return; const plain = s => !g[s] || !ITEMS[g[s]].tier; for (const s in S) { const v = S[s]; if (Array.isArray(v)) { if (v.includes(g[s]) && plain(s)) equip(J, k, s, null, can); } else if (v && can(k, v)) { if (g[s] === v) continue; J.bag.push(v); if (plain(s) && !(s === 'off' && g.weapon && ITEMS[g.weapon].w.two)) equip(J, k, s, v, can); } } }
   // Would this hero be glad of it? Magic weapons are only offered to those who fight with that sort.
   const suits = (cls, h, id) => { const I = ITEMS[id]; if (!I.w) return true; const g = h && h.gear || {}, now = g[I.slot] && ITEMS[g[I.slot]].w, K = KIT[cls][I.slot], own = K && ITEMS[K].w; return !!(now && now.t === I.w.t || !now && own && own.t === I.w.t || PLAIN[cls] === I.w.t && !I.w.proj); };
 
@@ -205,5 +213,5 @@
   // Spells that live in things.
   const charms = (g, dice, heal, cls) => { const L = [], I = Object.values(g).map(i => ITEMS[i]); for (const i of I) { if (i.staff) L.push({ id: 'staff', n: 'Staff of healing', t: 'act', k: 'heal', range: 1, heal: dice('1d8', heal), ...(cls === 'cleric' ? { life: 1 } : {}), max: i.staff, d: 'Cure Wounds without a spell slot.' }); if (i.darts) L.push({ id: 'darts', n: 'Missile wand', t: 'act', k: 'missile', range: 24, dmg: '1d4+1', dt: 'force', proj: 'force', max: i.darts, d: 'Three darts that never miss, without a spell slot.' }); if (i.blasting) L.push({ id: 'circlet', n: 'Circlet of blasting', t: 'act', k: 'rays', range: 24, long: 24, hit: 5, dmg: '2d6', dt: 'fire', proj: 'fire', max: 1, d: 'Three rays of fire, without a spell slot.' }); } return L; };
 
-  root.OUTFIT = { SLOTS, NAME, EMPTY, ITEMS, TYPES, PLUS, PLAIN, KIT, SETS, LOOKS, SPOILS, LOCKED, kit, barefoot, shown, look, covers, equip, train, suits, mend, fine, guard, arms, charms };
+  root.OUTFIT = { SLOTS, NAME, EMPTY, ITEMS, TYPES, PLUS, PLAIN, KIT, SETS, LOOKS, SPOILS, LOCKED, kit, barefoot, starts, hands, lacks, MEET, shown, look, covers, equip, suits, mend, fine, guard, arms, charms };
 })(typeof window === 'undefined' ? globalThis : window);

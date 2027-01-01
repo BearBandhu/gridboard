@@ -7,7 +7,7 @@
   const wave = (x, z) => Math.sin(x * .9 + 1.3) * Math.sin(z * .7 + x * .23) * .5 + Math.sin(x * .37 - z * .31 + 4) * .5; // -1 to 1, slow
 
   // ---------- where things lie ----------
-  const spot = (n, mid) => n.t === 'boss' ? [0, HOME - 7.500 - 10.35 * ROW] : [(n.c - mid + n.dx * .8) * COL, HOME - 6.5 - (n.r - n.dy) * ROW];
+  const spot = (n, mid) => n.t === 'boss' ? [0, HOME - 7.500 - 10.35 * ROW] : [(n.c - mid + n.dx * .8) * COL, HOME - 6.5 - ((n.y ?? n.r) - n.dy) * ROW];
   // A path from stop to stop wanders a little, always in the same way.
   function road(a, b, k) { const r = seed('r' + k), dx = b[0] - a[0], dz = b[1] - a[1], w = () => (r() - .5) * 2.2, p = [a, [a[0] + dx * .2 + w(), a[1] + dz * .36], [a[0] + dx * .8 + w(), a[1] + dz * .64], b], L = []; for (let i = 0; i <= 40; i++) { const t = i / 40, u = 1 - t, c = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; L.push([0, 1].map(q => c.reduce((s, v, j) => s + v * p[j][q], 0))); } return L; }
   const edges = J => { const L = J.run.map.filter(n => n.r === 0).map(n => ['s', n.id]); for (const n of J.run.map) for (const t of n.to) L.push([n.id, t]); return L; };

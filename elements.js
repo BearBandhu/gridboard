@@ -100,7 +100,7 @@
       if (tiles.some(web)) await burnWebs(g, tiles.filter(web), by);
       for (const t of tiles) {
         if (k(t) === 'grease') { for (const x of pool(g, t, 'grease')) g.cover1(x, 'fire', 2, by); } else if (k(t) === 'ice') g.cover1(t, shallow(g, t) ? null : 'water', 3); else if (k(t) === 'water' || shallow(g, t)) { if (!e.one || k(t) === 'water') g.cover1(t, 'steam', 2); }
-        else if (k(t) === 'char' || k(t) === 'fire') continue; else if (g.tiles[t].solid) { if (wood(g, t)) g.cover1(t, 'fire', 3, by); } else if (SNOW.test(look(g))) { if (!e.one) g.cover1(t, 'water', 2); } else if (grassy(g, t) && (e.one ? die(3) === 1 : die(3) > 1)) g.cover1(t, 'fire', e.one ? 1 : 2, by);
+        else if (k(t) === 'char' || k(t) === 'fire') continue; else if (g.tiles[t].solid) { if (wood(g, t)) g.cover1(t, 'fire', 3, by); } else if (SNOW.test(look(g))) { if (!e.one) g.cover1(t, 'water', 2); } else if ((grassy(g, t) || g.homeAt && t in g.homeAt && wood(g, t)) && (e.one ? die(3) === 1 : die(3) > 1)) g.cover1(t, 'fire', e.one ? 1 : 2, by);
       }
     }
     if (dt === 'cold') for (const t of tiles) { if (k(t) === 'fire' || k(t) === 'steam') g.cover1(t, null); else if (g.watery(t)) g.cover1(t, 'ice', 4, by); else if (!e.one && !G[t]) g.cover1(t, 'ice', 2, by); }

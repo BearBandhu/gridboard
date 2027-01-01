@@ -23,7 +23,7 @@
     { id: 'wyrm', kind: 'wyrm', name: 'Vharoxa', title: 'The ember queen', lair: 'roost', at: [[3, 7], [4, 7], [1, 7]], place: "Vharoxa's roost", hosts: ['brood', 'war'], toll: 3, t: 'The farmers used to pay her in cattle. Then she asked for the farmers.', how: 'Flies, and breathes fire over everyone who stands together. Spread out.', won: 'The mountain goes quiet. After a while snow begins to settle on the gold, as it never could before.' }
   ];
   // The great foe as things stand: what goes on in the world may have put someone else in their place (world.js).
-  const W0 = () => root.WORLD, big = J => { const b = BIG.find(b => b.id === J.run.big); return W0() ? W0().boss(J, b) : b; };
+  const W0 = () => root.MODS && root.MODS.quiet ? null : root.WORLD, big = J => { const b = BIG.find(b => b.id === J.run.big); return W0() ? W0().boss(J, b) : b; };
 
   // ---------- the map ----------
   // Rows 0 to 9 are stops and row 10 is the lair. Four paths start at the bottom, and from every stop there are at least two ways on.
@@ -74,7 +74,7 @@
   // ---------- setting out ----------
   // party: one to three kinds of hero. J may already hold what the player changed about them.
   function begin(J, id) {
-    const n = J.party.length, B = BIG.find(b => b.id === id); J.gold = 40 + 20 * (3 - n); J.pots = n === 1 ? 4 : 3; J.run = { v: 1, rows: ROWS, big: id, map: chart(B), at: null, path: [], now: null, st: {}, jobs: [], kills: 0, fights: 0, sprung: 0, over: null }; J.next = {}; J.road = null; R.state(J); if (W0()) { W0().state(J); if (chance(.6)) W0().hear(J, 'start'); } state(J); J.t = Date.now(); return J;
+    const n = J.party.length, B = BIG.find(b => b.id === id); J.gold = 40 + 20 * (3 - n); J.pots = n === 1 ? 4 : 3; J.run = { v: 1, rows: ROWS, big: id, map: B.mod ? root.MODS.map(B) : chart(B), at: null, path: [], now: null, st: {}, jobs: [], kills: 0, fights: 0, sprung: 0, over: null }; J.next = {}; J.road = null; R.state(J); if (root.MODS) { root.MODS.begun(J); root.MODS.sync(J); } if (W0()) { W0().state(J); if (chance(.6)) W0().hear(J, 'start'); } state(J); J.t = Date.now(); return J;
   }
   // Health and spell slots between battles. Follows the heroes as they grow or change what they wear.
   function state(J) {
@@ -94,15 +94,15 @@
   // ---------- how strong foes are ----------
   // Foes grow with the road, not with the party: a party that has gathered levels and gear is ahead of them.
   const TUNE = { all: 1, fight: .66, hard: .88, raid: .5, boss: .34 };
-  const depth = J => { const n = node(J); return n ? n.r : 0; }, pace = d => Math.min(5, 1 + d * .4), gap = L => L >= MAX ? 0 : XP[L] - XP[L - 1];
+  const depth = J => { const n = node(J); return n ? n.d ?? n.r : 0; }, pace = d => Math.min(5, 1 + d * .4), gap = L => L >= MAX ? 0 : XP[L] - XP[L - 1];
   const might = (k, L) => R.might(build(k, L, {})), share = L => R.SHARE[L];
   function want(J, d = depth(J)) { const L = pace(d), a = Math.floor(L), z = Math.min(5, a + 1), f = L - a, n = J.party.length, deep = BIG.find(b => b.id === J.run.big).deep || 1, at = l => J.party.reduce((s, k) => s + might(k, l), 0) * share(l); return (at(a) * (1 - f) + at(z) * f) * (n === 1 ? .8 : n === 2 ? .95 : 1) * TUNE.all * deep; }
   const trapSet = (L, lv, n) => mix(L).slice(0, n).map(s => { const k = rnd(s.den == null ? ['pit', 'dart', 'fire', 'net', 'rune'] : ['pit', 'pit', 'dart', 'fire', 'fire', 'net', 'rune', 'bell']); return { t: s.t, k, den: s.den ?? null, dc: 12 + (Math.random() * 6 | 0), sdc: 11 + (lv >> 1), dmg: HURT[lv] }; });
   // What a battle at this stop needs to start. Fixed once the party arrives, so leaving and coming back changes nothing.
   // How well a stop is watched, 0 to 3. The map tells the player.
-  const watchful = n => root.STEALTH ? root.STEALTH.wary(n.t, n.id + n.name + n.plan, n.host) : undefined;
+  const watchful = n => n.lvl != null ? (w => w < 0 ? undefined : w)(root.MODS.LV[n.lvl].l.wary) : root.STEALTH ? root.STEALTH.wary(n.t, n.id + n.name + n.plan, n.host) : undefined;
   function muster(J) {
-    const n = node(J), bi = board(n.b), B = root.DATA.use(bi, n.plan), H = HOSTS[n.host], W = want(J), P = J.party.length, lv = Math.round(pace(n.r)), M = { party: J.party.map(k => Q.sheet(J, k)), recruit: null, pots: J.pots, chest: false, ...Q.boons(J, true), sore: [], state: state(J), run: n.t, wary: watchful(n) }, pot = J.run.jobs.find(j => j.k === 'escort' && !j.done && !j.lost); if (pot) M.allies.push({ kind: pot.kind, name: pot.name, tough: 1.4 });
+    const n = node(J); if (n.lvl != null) { const L = root.MODS.field(J, n.lvl); L.M.run = n.t; return L; } const bi = board(n.b), B = root.DATA.use(bi, n.plan), H = HOSTS[n.host], W = want(J), P = J.party.length, lv = Math.round(pace(depth(J))), M = { party: J.party.map(k => Q.sheet(J, k)), recruit: null, pots: J.pots, chest: false, ...Q.boons(J, true), sore: [], state: state(J), run: n.t, wary: watchful(n) }, pot = J.run.jobs.find(j => j.k === 'escort' && !j.done && !j.lost); if (pot) M.allies.push({ kind: pot.kind, name: pot.name, tough: 1.4 });
     const g = new root.RULES.Game(); g.load(bi); const id = ([r, c]) => r * B.W + c;
     // One great foe and a few guards.
     const last = (X, at, spots, pool, k) => { const o = R.buy(J, { pool, want: W * k, few: P + 1 }), F = spots.slice(0, o.foes.length); Object.assign(M, { foes: [[X.kind, ...at, 0, 0, X.name, 1], ...o.foes.slice(0, F.length).map((k, i) => [k, ...F[i], 0])], grit: o.grit, tough: [.5, .78, 1.05][P - 1], soft: P === 1 ? 1 : 0, goal: { type: 'leader', n: X.name } }); };
@@ -114,7 +114,7 @@
       const foes = []; let grit = 0, k = 0; for (const [den, r] of X ? [[2, .6], [1, .65], [0, .5]] : [[2, .8], [1, .9], [0, 1.1]]) { const spots = mix(B.spots.filter(s => s.den === den)), o = R.buy(J, { pool: X ? HOSTS[X.hosts[0]].pool : H.pool, ...(den || X ? {} : { lead: H.lead }), want: W * TUNE.raid * r * (X && !den && W0() ? W0().few(J) : 1), few: den ? spots.length : spots.length + 1 }); grit += o.grit; k++; let L = o.foes.slice(); if (!den) { const m = X ? X.kind : L.shift(); foes.push([m, ...B.boss, 0, 1, X ? X.name : rnd(MASTER[n.host] || H.masters), 1, 0]); } const bow = L.filter(x => FOES[x].atk.some(a => a.range > 10)), rest = L.filter(x => !bow.includes(x)), up = spots.filter(s => s.high), flat = spots.filter(s => !s.high); for (const x of [...bow, ...rest]) { const s = bow.includes(x) && up.length ? up.pop() : flat.length ? flat.pop() : up.pop(); if (s) foes.push([x, ...s.at, 0, 1, null, 0, den]); } }
       Object.assign(M, { foes, grit: grit / k, goal: { type: 'leader', n: foes.find(f => f[6])[5] }, quiet: 1, traps: trapSet(B.traps.map(t => ({ t: id(t.at), den: t.den })), lv, 4 + (Math.random() * 3 | 0)) });
       if (X) { Object.assign(M, { tough: [.5, .78, 1.05][P - 1], soft: P === 1 ? 1 : 0 }); if (W0()) W0().arm(J, M); }
-      else M.boxes = [...B.caches.map(c => ({ t: id(c), o: 0, ...rnd([{ gold: 15 + n.r * 6 }, { gold: 20 + n.r * 8 }, { pot: 1 }]) })), { t: id(B.big), o: 0, big: 1, gold: 60 + n.r * 22, item: loot(J, tier(n.r)) }].map(b => ({ ...b, say: b.item ? ITEMS[b.item].n : b.pot ? 'A healing potion' : b.gold + ' gold' }));
+      else M.boxes = [...B.caches.map(c => ({ t: id(c), o: 0, ...rnd([{ gold: 15 + n.r * 6 }, { gold: 20 + n.r * 8 }, { pot: 1 }]) })), { t: id(B.big), o: 0, big: 1, gold: 60 + n.r * 22, item: loot(J, tier(depth(J))) }].map(b => ({ ...b, say: b.item ? ITEMS[b.item].n : b.pot ? 'A healing potion' : b.gold + ' gold' }));
     }
     if (n.t === 'boss' && !B.raid) {
       const X = big(J), at = X.at[B.plan] || X.at[0], o = R.buy(J, { pool: HOSTS[X.hosts[0]].pool, want: W * TUNE.boss * (W0() ? W0().few(J) : 1), few: P + 1 }), F = B.foes.filter(f => g.dist(id([f[1], f[2]]), id(at)) > 0).slice(0, o.foes.length);
@@ -139,10 +139,10 @@
   const mineOf = (J, k, f) => J.own && J.own[k] ? root.SHARES.as(J, k, f) : f();
   function settle(J, S) {
     const n = node(J), fell = carry(J, S), win = S.over === 'win'; J.next = {}; if (!win) { J.run.over = 'lost'; J.t = Date.now(); return { win, fell }; } const G = { win, fell, chests: [], news: J.run.news || [], t: n.t, was: Q.lv(J) }; delete J.run.news;
-    const P = PAY[n.t]; Object.assign(G, learn(J, P[0])); G.gold = purse(J, P[1]); J.gold += G.gold; for (const b of S.boxes || []) if (b.o) mineOf(J, b.by, () => { if (b.gold) J.gold += b.gold; if (b.pot) J.pots += b.pot; if (b.item) J.bag.push(b.item); G.chests.push(b.say); if (J.own) (G.by ||= {})[b.say] = b.by; });
+    if (n.lvl != null && root.MODS.LV[n.lvl].l.after) G.news = [root.MODS.LV[n.lvl].l.after, ...G.news]; const P = PAY[n.t]; Object.assign(G, learn(J, P[0])); G.gold = purse(J, P[1]); J.gold += G.gold; for (const b of S.boxes || []) if (b.o) mineOf(J, b.by, () => { if (b.gold) J.gold += b.gold; if (b.pot) J.pots += b.pot; if (b.item) J.bag.push(b.item); G.chests.push(b.say); if (J.own) (G.by ||= {})[b.say] = b.by; });
     if (n.t === 'boss') { J.run.over = 'won'; J.t = Date.now(); return G; }
     if (n.last) { G.last = n.last.kind; if (W0()) W0().fell(J); mend(J, .35); slotsBack(J, .5); } // the lair is still to come
-    if (n.t === 'fight') { if (chance(.3)) { J.pots++; G.found = 'A healing potion'; } else if (chance(.3)) { const i = loot(J, tier(n.r)); if (i) { J.bag.push(i); G.item = i; } } } else { const L = J.own ? [] : Q.offers(J, tier(n.r)); if (J.own) root.SHARES.rewards(J, tier(n.r)); else if (L.length) J.pick = L; else { J.pots += 2; G.found = 'Two healing potions'; } }
+    if (n.t === 'fight') { if (chance(.3)) { J.pots++; G.found = 'A healing potion'; } else if (chance(.3)) { const i = loot(J, tier(depth(J))); if (i) { J.bag.push(i); G.item = i; } } } else { const L = J.own ? [] : Q.offers(J, tier(depth(J))); if (J.own) root.SHARES.rewards(J, tier(n.r)); else if (L.length) J.pick = L; else { J.pots += 2; G.found = 'Two healing potions'; } }
     breath(J); J.run.now = { ...J.run.now, done: 1 }; G.now = Q.lv(J); if (W0() && n.host && W0().talks(n.host) && chance(S.units.some(u => u.snuck) ? .5 : .25)) G.heard = W0().hear(J, 'foe'); state(J); J.t = Date.now(); return G;
   }
 
@@ -184,6 +184,8 @@
   const goods = (J, slots, n, d) => mix(free(J, tier(d), slots)).slice(0, n).sort((a, b) => ITEMS[a].cost - ITEMS[b].cost);
   // Two plain things that are only worth having for how they look.
   const styles = (J, slots, n = 2) => { const own = Q.owned(J); return mix(Object.keys(ITEMS).filter(i => ITEMS[i].style && !own.includes(i) && (!slots || slots.includes(ITEMS[i].slot)) && J.party.some(k => can(k, i)))).slice(0, n); };
+  // A smith always has the plain weapon that somebody's fighting style is waiting for.
+  const wanted = (J, slots) => !slots || !slots.includes('weapon') ? [] : [...new Set(J.party.flatMap(k => { const h = J.heroes[k], st = (h.picks && h.picks.style || [])[0]; return st && OUTFIT.lacks(st, h.gear) ? (OUTFIT.MEET[st] || []).filter(i => can(k, i)).slice(0, 2) : []; }))].filter(i => !Q.owned(J).includes(i));
   // Things that are not for wearing. go: what they do.
   const HELP = {
     bed: { n: 'Beds for the night', d: 'Everyone wakes with full health and all spell slots.', own: 'You wake with full health and all your spell slots.', c: J => (12 + 8 * Q.lv(J)) * alone(J).length, off: J => !hurt(J, alone(J)) && !spent(J, alone(J)) && (J.own ? 'You are rested' : 'Everyone is rested'), go: J => { mend(J, 1, alone(J)); slotsBack(J, 1, alone(J)); } },
@@ -199,9 +201,9 @@
     brew: { n: 'Gather and brew', d: 'Two healing potions. Half your health and slots back.', own: 'A healing potion for you. Half your health and slots back.', go: J => { mend(J, .5, alone(J)); slotsBack(J, .5, alone(J)); J.pots += J.own ? 1 : 2; return `It smells of boiled socks, which is how you know that it worked. ${J.own ? 'One healing potion' : 'Two healing potions'}.`; } }
   };
   function stock(J, n) {
-    if (n.t === 'shop') { const T = TRADE[n.who]; return { shops: [{ id: n.who, n: T.n, kind: T.kind, say: T.say, items: [...goods(J, T.slots, T.slots ? 4 : 5, n.r), ...styles(J, T.slots)], pots: 3, help: n.who === 'pedlar' ? ['word'] : [] }] }; }
+    if (n.t === 'shop') { const T = TRADE[n.who]; return { shops: [{ id: n.who, n: T.n, kind: T.kind, say: T.say, items: [...goods(J, T.slots, T.slots ? 4 : 5, n.d ?? n.r), ...wanted(J, T.slots), ...styles(J, T.slots)], pots: 3, help: n.who === 'pedlar' ? ['word'] : [] }] }; }
     const ids = ['inn', ...mix(['smith', 'curios', 'apothecary', 'shrine']).slice(0, 3)], had = J.run.jobs.map(j => j.t), jobs = mix(JOBS.filter(j => !had.includes(j.t) && !(j.k === 'relic' && n.r > 6) && !(j.k === 'escort' && J.run.jobs.some(x => x.k === 'escort' && !x.done && !x.lost)))), folk = []; for (const j of jobs) if (folk.length < (J.own ? J.party.length : 2) && !folk.some(f => f.k === j.k || f.who === j.who) && !ids.some(i => SHOPS[i].kind === j.who)) folk.push({ ...j, pay: jobPay(J, j.k) });
-    return { folk, shops: ids.map(i => ({ id: i, n: SHOPS[i].n, kind: SHOPS[i].kind, say: SHOPS[i].say, items: SHOPS[i].slots.length ? [...goods(J, SHOPS[i].slots, 4, n.r), ...styles(J, SHOPS[i].slots, 3)] : [], pots: i === 'apothecary' ? 5 : 0, help: { inn: ['bed', 'word'], apothecary: ['dress'], shrine: ['bless'], smith: ['sword'], curios: [] }[i] })) };
+    return { folk, shops: ids.map(i => ({ id: i, n: SHOPS[i].n, kind: SHOPS[i].kind, say: SHOPS[i].say, items: SHOPS[i].slots.length ? [...goods(J, SHOPS[i].slots, 4, n.d ?? n.r), ...wanted(J, SHOPS[i].slots), ...styles(J, SHOPS[i].slots, 3)] : [], pots: i === 'apothecary' ? 5 : 0, help: { inn: ['bed', 'word'], apothecary: ['dress'], shrine: ['bless'], smith: ['sword'], curios: [] }[i] })) };
   }
   function buy(J, shop, i) { if (i === 'potion') { if (!shop.pots || J.gold < POT) return false; shop.pots--; J.gold -= POT; J.pots++; return true; } if (HELP[i]) { const H = HELP[i], c = H.c(J); if (J.gold < c || H.off(J)) return false; J.gold -= c; H.go(J); return true; } const k = shop.items.indexOf(i); if (k < 0 || J.gold < ITEMS[i].cost) return false; J.gold -= ITEMS[i].cost; shop.items.splice(k, 1); J.bag.push(i); state(J); return true; }
 
@@ -211,7 +213,7 @@
     if (!open(J).includes(id)) return null; const u = J.run, n = node(J, id); u.at = id; u.path.push(id); u.now = { t: n.t, news: [] }; if (['shop', 'town'].includes(n.t)) for (const j of u.jobs) if (j.k === 'deliver' && !j.done && j.from !== id) u.now.news.push(pay(J, j));
     if (['shop', 'town'].includes(n.t)) { Object.assign(u.now, stock(J, n)); if (W0() && chance(n.t === 'town' ? 1 : .8)) u.now.word = 'ask'; }
     if (n.t === 'camp' && W0() && W0().caller) { const c = W0().caller(J); if (c) u.now.folk = [c]; } // somebody sits at the fire already
-    const X = W0() && W0().scene(J, n); if (X) { u.now = { t: 'event', news: [], then: X.then || null }; R.begin(J, X.e, X); J.t = Date.now(); return u.now; } if (n.t === 'event' && !R.begin(J)) { u.now.quiet = 1; u.now.found = rnd(['pot', 'gold']); if (u.now.found === 'pot') J.pots++; else J.gold += u.now.gold = purse(J, .6); } J.t = Date.now(); return u.now;
+    const X = W0() && W0().scene(J, n); if (X) { u.now = { t: 'event', news: [], then: X.then || null }; R.begin(J, X.e, X); J.t = Date.now(); return u.now; } if (n.t === 'event' && (n.q && !root.MODS.ready(J, n.q) || !R.begin(J, n.q))) { u.now.quiet = 1; u.now.found = rnd(['pot', 'gold']); if (u.now.found === 'pot') J.pots++; else J.gold += u.now.gold = purse(J, .6); } J.t = Date.now(); return u.now;
   }
   // Leaving a stop. The world moves on a little, whether or not the party had a hand in it.
   const leave = J => { const w = J.run.now, n = node(J); if (w && w.then && !w.done) { J.run.now = { t: w.then, news: [] }; J.t = Date.now(); return; } J.run.now = null; if (W0() && n) W0().tick(J); J.t = Date.now(); };
@@ -220,8 +222,8 @@
   function camp(J, k) { const w = J.run.now, me = J.own && root.SHARES.who(J); if (me ? w.does && w.does[me] : w.did || FIRE[k].off && FIRE[k].off(J)) return false; if (me) { if (FIRE[k].off && FIRE[k].off(J)) return false; (w.does ||= {})[me] = { k, say: FIRE[k].go(J) }; } else { w.did = k; w.say = FIRE[k].go(J); } state(J); return true; }
   // For the encounters of road.js: what lies ahead, and what a step of the way is worth.
   const ahead = J => ({ name: big(J).place, xp: Math.max(100, gap(Math.min(4, Math.floor(pace(depth(J))))) * .9) });
-  const valid = J => !!(Q.valid(J) && J.party.length <= 3 && J.run && J.run.v === 1 && BIG.some(b => b.id === J.run.big) && Array.isArray(J.run.map) && J.run.map.every(n => n && Array.isArray(n.to) && (!n.b || board(n.b) >= 0)) && Array.isArray(J.run.path) && Array.isArray(J.run.jobs) && J.run.st && (J.run.at == null || node(J)));
+  const valid = J => root.MODS ? root.MODS.within(J, () => valid1(J)) : valid1(J), valid1 = J => !!(Q.valid(J) && J.party.length <= 3 && J.run && J.run.v === 1 && BIG.some(b => b.id === J.run.big) && Array.isArray(J.run.map) && J.run.map.every(n => n && Array.isArray(n.to) && (!n.b || board(n.b) >= 0)) && Array.isArray(J.run.path) && Array.isArray(J.run.jobs) && J.run.st && (J.run.at == null || node(J)));
   // About what a stop pays, for the note beside it.
-  const prize = (J, n) => PAY[n.t] ? { xp: Math.round(gap(Math.min(4, Math.floor(pace(n.r)))) * PAY[n.t][0] / 5) * 5, gold: Math.round((22 + n.r * 13) * PAY[n.t][1] / 5) * 5 } : null;
+  const prize = (J, n) => PAY[n.t] ? { xp: Math.round(gap(Math.min(4, Math.floor(pace(n.d ?? n.r)))) * PAY[n.t][0] / 5) * 5, gold: Math.round((22 + (n.d ?? n.r) * 13) * PAY[n.t][1] / 5) * 5 } : null;
   root.VENTURE = { jobPay, breath, wayside, rumour, watchful, prize, BIG, HOSTS, ROWS, COLS, JOBS, TRADE, SHOPS, HELP, FIRE, POT, TUNE, big, node, open, begin, state, mend, ache, drink, cure, healer, slotsBack, want, muster, carry, settle, take, go, leave, camp, buy, ahead, valid, chart, tier, hurt, learn, board };
 })(typeof window === 'undefined' ? globalThis : window);

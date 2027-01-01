@@ -28,10 +28,10 @@
   // One entry for each choice: lv when it first comes up, t the question, o the options, n how many by that level. The first options are used until the player has chosen.
   // free: may be changed between battles, as prepared spells can in 5e. up is kept in h.up, everything else in h.picks.
   const STYLE = {
-    duel: { n: 'Dueling', d: '+2 damage with a one-handed weapon.' }, def: { n: 'Defense', d: '+1 armour class.' }, great: { n: 'Great Weapon Fighting', d: 'Swap longsword and shield for a greatsword, 2d6. Damage dice that show 1 or 2 are rolled again. 2 less armour class without the shield.' },
-    prot: { n: 'Protection', d: 'When a foe attacks an ally beside you, your shield gives it disadvantage. Uses your reaction.' }, two: { n: 'Two-Weapon Fighting', d: 'Swap sword and shield for two handaxes, with an extra attack as a bonus action. 2 less armour class without the shield.' }, arch: { n: 'Archery', d: '+2 to hit with ranged weapons. You carry a longbow as well.' }
+    duel: { n: 'Dueling', d: '+2 damage with a one-handed weapon.' }, def: { n: 'Defense', d: '+1 armour class.' }, great: { n: 'Great Weapon Fighting', d: 'With a two-handed weapon, damage dice that show 1 or 2 are rolled again.' },
+    prot: { n: 'Protection', d: 'When a foe attacks an ally beside you, your shield gives it disadvantage. Uses your reaction.' }, two: { n: 'Two-Weapon Fighting', d: 'With a light weapon in each hand, the second one adds your ability bonus to its damage too.' }, arch: { n: 'Archery', d: '+2 to hit with ranged weapons.' }
   };
-  const FOR = { ranger: { arch: { d: '+2 to hit with your longbow.' }, two: { d: 'Your off-hand shortsword adds Dexterity to its damage.' }, duel: { d: '+2 damage with your shortsword while the other hand is empty. No off-hand attack.' } } };
+  const FOR = { ranger: { arch: { d: '+2 to hit with your longbow.' }, two: { d: 'Your off-hand shortsword adds Dexterity to its damage.' }, duel: { d: '+2 damage with a one-handed weapon while the other hand holds no weapon.' } } };
   const PREY = { slayer: { n: 'Colossus Slayer', d: 'Once a turn, 1d8 more damage to a foe that is already hurt.' }, horde: { n: 'Horde Breaker', d: 'Once a turn, a weapon attack also strikes a second foe beside the first.' }, giant: { n: 'Giant Killer', d: 'When a large foe beside you attacks you, strike back as a reaction.' } };
   const EXPERT = { stealth: { n: 'Stealth', d: 'Hiding in battle, and sneaking on the road.' }, persuasion: { n: 'Persuasion', d: 'Talking people round on the road.' }, insight: { n: 'Insight', d: 'Seeing through people on the road.' }, athletics: { n: 'Athletics', d: 'Climbing and hauling on the road.' } };
   const UPS = { str: { n: 'Strength', d: 'Melee hits and damage, Strength saves.' }, dex: { n: 'Dexterity', d: 'Bows and light blades, armour class in light armour, Dexterity saves, acting first.' }, con: { n: 'Constitution', d: 'One more hit point for each level, Constitution saves, holding concentration.' }, int: { n: 'Intelligence', d: 'Wizard spells, Intelligence saves.' }, wis: { n: 'Wisdom', d: 'Cleric and ranger spells, Wisdom saves.' }, cha: { n: 'Charisma', d: 'Persuasion and intimidation on the road.' } };
@@ -110,7 +110,7 @@
     acts.push(...W0.charms(g, dice, heal, kind)); if (D.blade && (!g.weapon || !ITEMS[g.weapon].tier)) D.wear.weapon = 'rapier1';
     if (sum('pearl') && D.slots) acts.push({ id: 'pearl', n: 'Pearl of power', t: 'act', k: 'pearl', max: 1, d: 'Regain your highest spent spell slot.' });
     if (sum('rush')) acts.push({ id: 'rush', n: 'Boots of speed', t: 'bon', k: 'dash', d: `Gain ${D.spd * 5} ft more movement.` });
-    D.acts = acts; return D;
+    if (root.MODS) root.MODS.grant(kind, lv, h, acts, D, C); D.acts = acts; return D;
   }
 
   // ---------- the journey ----------
@@ -119,7 +119,7 @@
   const NAME = /^[\p{L}][\p{L}' -]{0,23}$/u, mine = (m, lead) => !!(m && m.kind === lead && NAME.test(m.name) && ['he', 'she', 'they'].includes(m.pro) && /^[A-Z][a-z -]{2,11}$/.test(m.race) && (!m.cls || root.CLASSES.STORY[m.cls] === m.kind) && (!m.path || !!root.CLASSES.PATH[m.path]) && (!m.v || m.v === 2) && m.look && Object.values(m.look).every(v => Number.isInteger(v) && v >= 0 && v < 20 || /^(#[0-9a-f]{6}|[a-z]{3,12})$/i.test(v)));
   const FIRST = Object.fromEntries(Object.entries(BASE).map(([k, B]) => [k, { name: B.name, race: B.race, mod: B.mod, spd: B.spd, tough: B.tough, rk: B.rk }])), made = (J, k) => J && (J.me && J.me.kind === k ? J.me : J.made && J.made[k]) || null, embody = L => { for (const k in FIRST) Object.assign(BASE[k], FIRST[k]); for (const m of L) Object.assign(BASE[m.kind], { name: m.name, race: m.race, ...root.CLASSES.born(m) }); };
   // A hero as they first turn up, with the plain things of their class.
-  const fresh1 = (k, m) => ({ gear: W0.kit(k, m ? m.race : BASE[k].race, m && m.look), up: null });
+  const fresh1 = (k, m) => ({ gear: W0.kit(k, m ? m.race : BASE[k].race, m && m.look, m && m.gear), up: null });
   const fresh = (lead, me) => ({ v: 1, lead, ...(me ? { me } : {}), g: 2, heroes: { [lead]: fresh1(lead, me) }, party: [lead], bag: [], gold: 25, pots: 2, xp: 0, won: [], chests: [], pick: null, t: Date.now() });
   const quests = ROAD.filter(b => BOARDS[b].quest), next = J => ROAD.find(b => !J.won.includes(BOARDS[b].id));
   const open = (J, b) => { const i = ROAD.indexOf(b); return i === 0 || J.won.includes(BOARDS[ROAD[i - 1]].id); };
@@ -144,11 +144,11 @@
     if (S.q) { const u = S.units[S.q.u]; if (S.q.state === 'done') { J.heroes[u.kind] = fresh1(u.kind, made(J, u.kind)); if (J.party.length < 4) J.party.push(u.kind); R.joined = u.kind; } else R.missed = u.kind; }
     R.now = lv(J); J.pots = Math.max(J.pots, J.party.length + (J.party.length < 2 ? 1 : 0)); if (first) { J.won.push(B.id); J.pick = offers(J, B.tier); if (!J.pick.length) J.pick = null; } J.t = Date.now(); return R;
   }
-  const equip = (J, k, slot, id) => as(J, k, () => W0.equip(J, k, slot, id, can)), learn1 = (J, k, id, L) => { choose(J.heroes[k], id, L); if (id === 'style') as(J, k, () => W0.train(J, k, L[0], can)); };
-  // A hero who has not set out yet: the gear of their class, and what their first choices bring along. Done again whenever the choices change.
-  const drill = (J, k, P) => { const h = J.heroes[k]; h.gear = fresh1(k, made(J, k)).gear; if (P) h.picks = P; const st = ((h.picks || {}).style || [])[0]; if (st && PICKS[k].some(p => p.id === 'style' && p.lv <= lv(J))) as(J, k, () => W0.train(J, k, st, can)); };
+  const equip = (J, k, slot, id) => as(J, k, () => W0.equip(J, k, slot, id, can)), learn1 = (J, k, id, L) => choose(J.heroes[k], id, L);
+  // A hero who has not set out yet: the gear of their class or what was picked in the creator, and their first choices. A fighting style brings no weapon.
+  const drill = (J, k, P) => { const h = J.heroes[k]; h.gear = fresh1(k, made(J, k)).gear; if (P) h.picks = P; };
   const POTION = 50;
-  function shop(J) { const t = J.won.length >= 7 ? 3 : J.won.length >= 4 ? 2 : 1, who = Object.keys(J.heroes); return Object.keys(ITEMS).filter(i => ITEMS[i].tier <= t && !ITEMS[i].own && who.some(k => can(k, i) && W0.suits(k, J.heroes[k], i))).sort((a, b) => ITEMS[a].cost - ITEMS[b].cost); }
+  function shop(J) { const t = J.won.length >= 7 ? 3 : J.won.length >= 4 ? 2 : 1, who = Object.keys(J.heroes); return Object.keys(ITEMS).filter(i => ITEMS[i].tier <= t && !ITEMS[i].own && who.some(k => can(k, i) && (!ITEMS[i].tier || W0.suits(k, J.heroes[k], i)))).sort((a, b) => ITEMS[a].cost - ITEMS[b].cost); }
   const buy = (J, id) => { const c = id === 'potion' ? POTION : ITEMS[id].cost; if (J.gold < c) return false; J.gold -= c; if (id === 'potion') J.pots++; else J.bag.push(id); return true; };
   const sell = (J, id) => { const i = J.bag.indexOf(id); if (i < 0) return false; J.bag.splice(i, 1); J.gold += ITEMS[id].cost >> 1; return true; };
   const mend = J => W0.mend(J, k => k, k => { const m = made(J, k); return m ? m.race : BASE[k] && BASE[k].race; }, k => (made(J, k) || {}).look), valid = J => !!(mend(J) && J.v === 1 && BASE[J.lead] && (!J.me || mine(J.me, J.lead)) && (!J.made || Object.entries(J.made).every(([k, m]) => BASE[k] && mine(m, k))) && J.heroes && J.heroes[J.lead] && Array.isArray(J.party) && J.party.length && J.party.every(k => J.heroes[k] && BASE[k]) && Array.isArray(J.bag) && J.bag.every(i => ITEMS[i]) && Object.values(J.heroes).every(W0.fine) && Array.isArray(J.won) && Array.isArray(J.chests) && J.xp >= 0);

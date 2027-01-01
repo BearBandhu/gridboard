@@ -267,7 +267,7 @@ window.ONLINE = (() => {
   }
   // The first choices of one's own hero, asked as soon as the host has given the hero a seat.
   let due = null;
-  function spells(re) { const h = mineS() && mineS().hero; if (!h || !re && !left(h)) return; note = ''; g.first(h.kind, { gear: {}, picks: h.picks }, P => { if (P && O.lobby) to({ k: 'picks', kind: h.kind, P }); if (O.host) knock(); }, re && !left(h)); }
+  function spells(re) { const h = mineS() && mineS().hero; if (!h || !re && !left(h)) return; note = ''; g.first(h.kind, { gear: QUEST.fresh1(h.kind, h.me).gear, picks: h.picks }, P => { if (P && O.lobby) to({ k: 'picks', kind: h.kind, P }); if (O.host) knock(); }, re && !left(h)); }
   O.show = show; Object.defineProperty(O, 'lobby', { get: () => !!O.door || !!O.code && !(O.on && O.T && O.T.phase === 'play' && state === 'in') }); Object.defineProperty(O, 'guest', { get: () => O.on && !O.host }); Object.defineProperty(O, 'own', { get: () => O.on && mineS() && mineS().hero ? mineS().hero.kind : null });
   Object.defineProperty(O, 'kept', { get: () => O.host ? 'This run is saved in your browser. Open the table again to carry on.' : 'This run is saved in the host\'s browser, with a copy here.' });
   function make() {
