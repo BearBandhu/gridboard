@@ -26,6 +26,10 @@ window.TOUR = g => {
   // What beating a boss brings, said before the choice.
   const gives = id => { const S = OUTFIT.SPOILS[id] || {}, L = [S.set && !VAULT.has(S.set) && OUTFIT.SETS[S.set].n, S.cls && !VAULT.open('cls', S.cls) && `the ${BASE[S.cls].cls.toLowerCase()} class`, S.race && !VAULT.open('race', S.race) && `${PEOPLE.RACES[S.race].n.toLowerCase()} heroes`].filter(Boolean); return L.length ? `<p class="lv">First win gives: ${L.join(' and ')}.</p>` : ''; };
   let shut1 = ''; // the locked class that was asked about
+  // Spells and the like are chosen as soon as the heroes are, one hero after the other.
+  function firsts(then) { const D = J(), k = D.party.find(k => QUEST.todo(D, k).length); if (!k) return then(); last = k; learnt(k, 0, () => firsts(then)); }
+  function learnt(k, re, then) { const D = J(); g.first(k, D.heroes[k], P => { if (!P) return embark(); QUEST.drill(D, k, P); D.bag = []; g.embody(); then(); }, re); }
+  const knows = (D, k) => HERO.PICKS[k].filter(p => p.lv <= 1 && p.n(1, D.heroes[k]) && p.o(1, D.heroes[k]).length > p.n(1, D.heroes[k]));
   function embark() {
     g.mode = 'embark'; if (!J() || !J().draft) { g.J = draft(); g.embody(); step = 'who'; last = J().party[0]; } const D = J(), P = D.party; panel.classList.remove('paper');
     if (step === 'who') {
@@ -33,7 +37,8 @@ window.TOUR = g => {
       put(`<h2>Who sets out?</h2><p class="soft">Choose one, two or three. The more you are, the more you will meet.</p>
       <div class="team three nine">${Object.keys(BASE).map(k => `<button data-do="tpick" data-k="${k}" class="${P.includes(k) ? 'in' : ''} ${VAULT.open('cls', k) ? '' : 'shutd'}" aria-pressed="${P.includes(k)}"><img src="${pic(k)}" alt="">${VAULT.open('cls', k) ? '' : svg(I.lock)}${BASE[k].cls}${P.includes(k) ? `<i>${P.indexOf(k) + 1}</i>` : ''}</button>`).join('')}</div>
       <p><b>${esc(h.name)}</b>, ${esc(h.race.toLowerCase())} ${h.cls.toLowerCase()}. ${h.blurb} <span class="soft">${d.hp} hit points, armour class ${d.ac}.</span></p>${shut1 ? `<p class="why" role="status">${svg(I.lock)}<span>${BASE[shut1].cls}. ${VAULT.how('cls', shut1)}</span></p>` : ''}
-      <div class="${VAULT.any ? 'three3' : 'two'}"><button class="btn" data-do="tlook" data-k="${last}">Change ${esc(hero1(last))}</button>${VAULT.any ? `<button class="btn" data-do="tmog" data-k="${last}">Transmog</button>` : ''}<button class="btn go" data-do="tfoe">Choose your foe</button></div>
+      ${knows(D, last).length && !QUEST.todo(D, last).length ? `<div class="row"><p class="grow soft">${knows(D, last).flatMap(p => HERO.chosen(p, 1, D.heroes[last]).map(i => p.info(i).n)).join(', ')}.</p><button class="btn slim" data-do="tspells" data-k="${last}" aria-label="Change the abilities of ${esc(hero1(last))}">Change</button></div>` : ''}
+      <div class="${VAULT.any ? 'three3' : 'two'}"><button class="btn" data-do="tlook" data-k="${last}">Change ${esc(hero1(last))}</button>${VAULT.any ? `<button class="btn" data-do="tmog" data-k="${last}">Transmog</button>` : ''}<button class="btn go" data-do="tfoe">${P.some(k => QUEST.todo(D, k).length) ? 'Choose abilities' : 'Choose your foe'}</button></div>
       ${ONLINE.can ? '<button class="btn" data-do="online">Play together with friends</button>' : ''}${window.NINE_BOARDS ? `<button class="soft" style="min-height:36px" data-do="kind">${old && old.xp >= 0 ? `Continue the nine boards, ${old.won.length} won` : 'Play the nine boards instead'}</button>` : ''}`);
     } else {
       const B = V.BIG[foe], plan = 0, n = felled()[B.id] || 0; shut = shutB(B); scene('lair' + B.id, B.lair, plan, [[B.kind, 'foe', B.at[plan]]], { zoom: 1.3 });
@@ -46,7 +51,7 @@ window.TOUR = g => {
   }
   function setOut() {
     if (shutB(V.BIG[foe])) return;
-    const D = J(), P = D.party; opt.trio = P.slice(); keep(); D.lead = P[0]; for (const k of Object.keys(D.heroes)) if (!P.includes(k)) { delete D.heroes[k]; delete D.made[k]; } if (D.made[D.lead]) { D.me = D.made[D.lead]; delete D.made[D.lead]; } delete D.draft; V.begin(D, V.BIG[foe].id); stage = ''; g.embody(); g.SFX.play('win'); g.keepJ(); g.title();
+    const D = J(), P = D.party; opt.trio = P.slice(); keep(); D.lead = P[0]; for (const k of Object.keys(D.heroes)) if (!P.includes(k)) { delete D.heroes[k]; delete D.made[k]; } D.bag = []; for (const k of P) QUEST.drill(D, k); if (D.made[D.lead]) { D.me = D.made[D.lead]; delete D.made[D.lead]; } delete D.draft; V.begin(D, V.BIG[foe].id); stage = ''; g.embody(); g.SFX.play('win'); g.keepJ(); g.title();
   }
 
   // ---------- the map ----------
@@ -178,7 +183,7 @@ window.TOUR = g => {
   const act = {
     tnews: () => news(), tshow: b => { const id = +b.dataset.i; g.close(); CHART.sel = id; CHART.draw(); chart1(); CHART.scroll(true, id); }, tword: () => heard(), theard: () => { ONLINE.told(u().w.tell[0]); if (!ONLINE.guest) { u().w.tell.shift(); g.keepJ(); } delete card.dataset.lock; g.close(); if (g.mode === 'chart') tidings(); },
     tmog: b => g.W.looks(b.dataset.k, () => { delete card.dataset.lock; g.close(); }), tpick: b => { const k = b.dataset.k; if (!VAULT.open('cls', k)) { shut1 = k; return embark(); } shut1 = ''; const P = J().party, i = P.indexOf(k); if (i >= 0 && last !== k) last = k; else if (i >= 0) { if (P.length > 1) { P.splice(i, 1); last = P[P.length - 1]; } } else { if (P.length === 3) P.pop(); P.push(k); last = k; } embark(); const n = panel.querySelector(`[data-k=${k}]`); n && n.focus({ preventScroll: true }); },
-    tlook: b => MAKER.edit(J(), b.dataset.k, me => { store.set('looks', { ...store.get('looks'), [me.kind]: me }); g.embody(); stage = ''; embark(); }), tfoe: () => { step = 'foe'; const f = felled(), i = V.BIG.findIndex(b => !f[b.id] && !shutB(b)); foe = i < 0 ? 0 : i; embark(); }, tback: () => { step = 'who'; embark(); }, tturn: b => { foe = (foe + +b.dataset.d + V.BIG.length) % V.BIG.length; embark(); }, tgo: setOut,
+    tlook: b => MAKER.edit(J(), b.dataset.k, me => { store.set('looks', { ...store.get('looks'), [me.kind]: me }); g.embody(); stage = ''; embark(); }), tspells: b => learnt(b.dataset.k, 1, embark), tfoe: () => firsts(() => { step = 'foe'; const f = felled(), i = V.BIG.findIndex(b => !f[b.id] && !shutB(b)); foe = i < 0 ? 0 : i; embark(); }), tback: () => { step = 'who'; embark(); }, tturn: b => { foe = (foe + +b.dataset.d + V.BIG.length) % V.BIG.length; embark(); }, tgo: setOut,
     tmove: () => move(), tfight: () => fight(), tjobs: () => jobs(), tcamp: b => { if (V.camp(J(), b.dataset.k)) { g.SFX.play('heal'); g.keepJ(); stop(); g.growth(); } }, tleave: () => { V.leave(J()); g.keepJ(); stage = ''; g.title(); }, tshop: b => shop(+b.dataset.i), tfolk: b => folk(+b.dataset.i),
     tbuy: b => { if (V.buy(J(), u().now.shops[open1], b.dataset.i)) { g.SFX.play('heal'); g.keepJ(); } shop(open1); }, tsell: b => { QUEST.sell(J(), b.dataset.i); V.state(J()); g.keepJ(); shop(open1); }, ttake: b => { V.take(J(), u().now.folk[+b.dataset.i]); g.SFX.play('heal'); g.keepJ(); g.close(); },
     tdrink: b => { if (V.drink(J(), b.dataset.k)) g.SFX.play('heal'); g.keepJ(); party(); }, tcure: b => { if (V.cure(J(), b.dataset.k)) g.SFX.play('holy'); g.keepJ(); party(); }, tnew: () => { u().seen = 1; g.keepJ(); g.lockEnd(); stage = ''; g.title(); },

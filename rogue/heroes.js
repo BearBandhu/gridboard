@@ -145,6 +145,8 @@
     R.now = lv(J); J.pots = Math.max(J.pots, J.party.length + (J.party.length < 2 ? 1 : 0)); if (first) { J.won.push(B.id); J.pick = offers(J, B.tier); if (!J.pick.length) J.pick = null; } J.t = Date.now(); return R;
   }
   const equip = (J, k, slot, id) => as(J, k, () => W0.equip(J, k, slot, id, can)), learn1 = (J, k, id, L) => { choose(J.heroes[k], id, L); if (id === 'style') as(J, k, () => W0.train(J, k, L[0], can)); };
+  // A hero who has not set out yet: the gear of their class, and what their first choices bring along. Done again whenever the choices change.
+  const drill = (J, k, P) => { const h = J.heroes[k]; h.gear = fresh1(k, made(J, k)).gear; if (P) h.picks = P; const st = ((h.picks || {}).style || [])[0]; if (st && PICKS[k].some(p => p.id === 'style' && p.lv <= lv(J))) as(J, k, () => W0.train(J, k, st, can)); };
   const POTION = 50;
   function shop(J) { const t = J.won.length >= 7 ? 3 : J.won.length >= 4 ? 2 : 1, who = Object.keys(J.heroes); return Object.keys(ITEMS).filter(i => ITEMS[i].tier <= t && !ITEMS[i].own && who.some(k => can(k, i) && W0.suits(k, J.heroes[k], i))).sort((a, b) => ITEMS[a].cost - ITEMS[b].cost); }
   const buy = (J, id) => { const c = id === 'potion' ? POTION : ITEMS[id].cost; if (J.gold < c) return false; J.gold -= c; if (id === 'potion') J.pots++; else J.bag.push(id); return true; };
@@ -152,5 +154,5 @@
   const mend = J => W0.mend(J, k => k, k => { const m = made(J, k); return m ? m.race : BASE[k] && BASE[k].race; }, k => (made(J, k) || {}).look), valid = J => !!(mend(J) && J.v === 1 && BASE[J.lead] && (!J.me || mine(J.me, J.lead)) && (!J.made || Object.entries(J.made).every(([k, m]) => BASE[k] && mine(m, k))) && J.heroes && J.heroes[J.lead] && Array.isArray(J.party) && J.party.length && J.party.every(k => J.heroes[k] && BASE[k]) && Array.isArray(J.bag) && J.bag.every(i => ITEMS[i]) && Object.values(J.heroes).every(W0.fine) && Array.isArray(J.won) && Array.isArray(J.chests) && J.xp >= 0);
 
   root.HERO = { PICKS, chosen, using, open: open1, choose, BASE, ITEMS, SLOTS, XP, MAX, POTION, RECRUITS, build, can, levelOf };
-  root.QUEST = { watchful, offers, NAME, mine, made, embody, boons, fresh, next, open, waiting, lv, sheet, todo, muster, settle, equip, fresh1, choose: learn1, shop, buy, sell, valid, owned };
+  root.QUEST = { drill, watchful, offers, NAME, mine, made, embody, boons, fresh, next, open, waiting, lv, sheet, todo, muster, settle, equip, fresh1, choose: learn1, shop, buy, sell, valid, owned };
 })(typeof window === 'undefined' ? globalThis : window);
