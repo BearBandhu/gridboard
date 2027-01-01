@@ -80,7 +80,7 @@
     async swing(a, t, w) { show(a); show(t); turnTo(a, t.tile); return S3.fx.swing(a, t, w); }, async missile(a, t, n) { show(t); turnTo(a, t.tile); return S3.fx.missile(a, t, n); }, async hex(a, t) { show(a); turnTo(a, t.tile); return S3.fx.hex(a, t); },
     async cast(u, a, tile, rolls) { show(u); turnTo(u, tile); return S3.fx.cast(u, a, tile, rolls); }, async roll(r) { show(r.u); return S3.fx.roll(r); }, async dmg(t, ...a) { show(t); return S3.fx.dmg(t, ...a); }, async away(u) { show(u); return S3.fx.away(u); },
     pop: near('pop'), heal: near('heal'), async spawn(u) { u.seen = !!G.view[u.tile]; if (u.seen || !foe(u)) await S3.fx.spawn(u); else S3.add(u); look(); },
-    tele: after('tele'), down: after('down'), rise: after('rise'), revive: after('revive'), die: after('die'), free: after('free'), leave: after('leave')
+    tele: after('tele'), down: after('down'), rise: after('rise'), revive: after('revive'), die: after('die'), free: after('free'), leave: after('leave'), land: after('land'), wreck: after('wreck')
   };
   root.SIGHT = {
     // Puts the screen between the rules and the stage.

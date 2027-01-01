@@ -91,9 +91,10 @@
       const d = def(u), known = u.side === 'hero' && !d.fly ? this.traps(1).map(t => t.t) : [], mire = new Set((this.S && this.S.zones || []).filter(z => !z.light).flatMap(z => z.tiles)), out = { [u.tile]: { cost: 0, prev: null } }, open = [u.tile];
       while (open.length) {
         open.sort((a, b) => out[a].cost - out[b].cost); const c = open.shift();
-        for (const n of this.near(c)) {
+        for (const [n, far] of this.ways(c, u)) {
           const T = this.tiles[n], F = this.tiles[c], w = this.bars(n, u); let k = 1; if (known.includes(n)) continue;
-          if (d.fly) { if (w && w.side !== u.side && w.hp > 0) continue; }
+          if (far) { if (w && w.hp > 0) continue; k = far; } // a jump (ground.js)
+          else if (d.fly) { if (w && w.side !== u.side && w.hp > 0) continue; }
           else {
             if (T.solid || Math.abs(T.h - F.h) > 1) continue;
             if (w && w.hp > 0 && w.side !== u.side && !o.ghost) continue;
@@ -121,6 +122,8 @@
       const A = K.area ? this.burst(t.t, K.area) : [t.t], n = K.dt ? roll(t.dmg) : 0;
       for (const x of this.S.units.filter(x => !x.dead && !x.bound && A.includes(x.tile))) { if (this.S.over) return; const ok = await this.save(x, K.save, t.sdc, 'the trap'); if (n) await this.hurt(x, ok ? n >> 1 : n, K.dt); if (ok || !this.up(x)) continue; if (K.prone && !x.cond.prone) { x.cond.prone = 1; await this.fx.pop(x, 'Prone'); } if (K.web) { x.cond.web = 1; x.cond.wdc = 12; x.res.move = 0; await this.fx.pop(x, 'Netted'); } if (K.push && x.tile !== t.t) await this.shove(x, t.t, K.push); }
     }
+    // The hexes beside one, and with their cost those a foe may jump to.
+    ways(c, u) { const L = this.near(c).map(n => [n, 0]); return this.hops ? L.concat(this.hops(c, u)) : L; }
     path(R, t) { const p = []; for (let c = t; c != null; c = R[c].prev) p.unshift(+c); return p; }
     // Foes that would get an opportunity attack along a path.
     threats(u, path) {

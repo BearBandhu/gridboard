@@ -66,9 +66,9 @@
   function shade() { const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide }); m.customProgramCacheKey = () => 'leafshade'; m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime: air.uTime, uWind: shared.uWind }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <begin_vertex>', LEAF); }; return m; }
   function leaves(list) {
     let sd = 7; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, A = [], B = [], C = [], N = [], E = [], n = new T.Vector3(), u = new T.Vector3(), v = new T.Vector3(), d = new T.Vector3();
-    const put = (p, L, D, W, c, m, up, sag) => { A.push(p.x, p.y, p.z, L); B.push(D.x, D.y, D.z, W); C.push(c.r, c.g, c.b); N.push(m.x, m.y, m.z); E.push(r(), Math.max(0, up || 0), sag); }, p = new T.Vector3();
+    let who = -1; const own = [], put = (p, L, D, W, c, m, up, sag) => { own.push(who); A.push(p.x, p.y, p.z, L); B.push(D.x, D.y, D.z, W); C.push(c.r, c.g, c.b); N.push(m.x, m.y, m.z); E.push(r(), Math.max(0, up || 0), sag); }, p = new T.Vector3();
     for (const l of list) {
-      n.set(...(l.n || [0, 1, 0])).normalize(); p.set(...l.p);
+      who = l.at ?? -1; n.set(...(l.n || [0, 1, 0])).normalize(); p.set(...l.p);
       if (l.d) { put(p, l.L, d.set(...l.d).normalize(), l.W, l.c, n, l.up, l.sag || 0); continue; }
       if (l.heart) { for (let i = 0; i < 7; i++) { const y = i > 4 ? (i - 5.5) * 2 : 0; d.set(y ? .1 : Math.cos(i * 1.257), y, y ? 0 : Math.sin(i * 1.257)).normalize(); put(v.copy(p).addScaledVector(d, -l.w * .3), y ? l.h * .85 : l.w * .95, d, l.w * .8, l.c, d, l.up, 0); } continue; }
       u.set(n.z, 0, -n.x); if (u.lengthSq() < .01) u.set(1, 0, 0); u.normalize(); v.crossVectors(n, u); const k = l.w > .6 ? 10 : l.w > .3 ? 6 : 3;
@@ -76,7 +76,7 @@
         const at = p.clone().addScaledVector(u, x * l.w).addScaledVector(v, y * l.h).addScaledVector(n, -.12 * l.w); put(at, L, d, L * (l.needle ? .24 : .38), l.c, n, l.up, l.needle ? .12 : .18); }
     }
     const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.BufferAttribute(leafS, 3)); g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]); for (const [k, a, w] of [['i1', A, 4], ['i2', B, 4], ['i3', C, 3], ['i4', N, 3], ['i5', E, 3]]) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(a), w)); g.instanceCount = A.length / 4;
-    const m = new T.Mesh(g, leafy()); m.customDepthMaterial = shade(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m;
+    const m = new T.Mesh(g, leafy()); m.customDepthMaterial = shade(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.userData.own = own; return m; // own: the hex each blade belongs to
   }
   // Takes the leaves of everything inside o, where it stands, over into `list`.
   function gather(o, list) {

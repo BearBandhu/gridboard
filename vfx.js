@@ -190,6 +190,12 @@ window.VFX = function (T, { scene, tween, wait, calm, eye }) {
     live.length = n; n = 0; for (const s of live) { const k = s.until ? 0 : s.t / s.life, h = s.hold || 0, z = (s.grow ? min(1, (s.until ? s.t / .12 : k / s.grow)) : 1) * (s.until || k < h ? 1 : max(0, 1 - ((k - h) / (1 - h || 1)) ** 2)); S.set(s.s[0], s.s[1], s.s[2]).multiplyScalar(max(1e-4, z)); shards.setMatrixAt(n, M4.compose(s.p, s.q, S)); shards.setColorAt(n++, col.copy(s.c[0]).lerp(s.c[1], k)); }
     shards.count = n; shards.visible = n > 0; if (n) { shards.instanceMatrix.needsUpdate = true; shards.instanceColor.needsUpdate = true; }
   }
+  // ---- the dead (corpse.js) ----
+  // Blood, or whatever runs in them: a fan of drops the way the blow went.
+  const gush = (p, dir, color, n, lit) => { const a = new T.Color(color), b = a.clone().multiplyScalar(lit ? .6 : .45); for (let i = 0; i < (calm ? n >> 1 : n); i++) { const t = rnd(.06, .022); emit({ p: p.clone().add(ball(.12)), v: dir.clone().multiplyScalar(rnd(3.2, .6)).add(ball(1)).setY(rnd(3.4, .8)), g: 9, drag: .6, s: [t, t * 2.4, t], dir: 'v', life: rnd(.75, .4), c: [a, b] }); } };
+  const dust = (g, r) => { const H = HUE.earth; for (let i = 0; i < 9; i++) { const o = around(r * rnd(1, .6), .08), t = rnd(.1, .05); emit({ p: g.clone().add(o), v: o.clone().setY(.5).multiplyScalar(1.3), drag: 2, s: [t, t * .7, t], spin: rnd(2), life: rnd(.6, .35), grow: .3, c: [H[0], H[1]] }); } };
+  // Wisps for a while over a place that place() gives; null ends it.
+  const smoulder = (place, kind, secs) => { let t = 0, owed = 0; const f = dt => { t += dt; const p = place(); if (!p || t > secs) return follow.delete(f); owed += dt * 7 * (1 - t / secs); while (owed > 1) { owed--; smoke(p, 1, .55, kind); } }; follow.add(f); };
   function clear() { live.length = 0; charges.clear(); follow.clear(); pulse = 0; for (const m of [...things]) drop(m); dim = dimTo = shake = 0; }
-  return { begin, shoot, laser, strike, tense, trail, hoop, critical, follow, hit, column, area, line, settle, ward, hammer, wave, tick, clear, KIND, get dim() { return dim; }, get shake() { return shake; }, get busy() { return live.length > 0 || charges.size > 0 || follow.size > 0 || pulse > 0; } };
+  return { emit, rumble(n) { shake = max(shake, n); }, gush, dust, smoulder, begin, shoot, laser, strike, tense, trail, hoop, critical, follow, hit, column, area, line, settle, ward, hammer, wave, tick, clear, KIND, get dim() { return dim; }, get shake() { return shake; }, get busy() { return live.length > 0 || charges.size > 0 || follow.size > 0 || pulse > 0; } };
 };

@@ -54,9 +54,10 @@
   // The sculpted figure is made once for each kind, gear and look. fine: the size of the smallest detail; 2 on the board, 1.3 for close-ups.
   const figures = {}, ghosts = {};
   function figure(kind, gear = {}, look, fine = 2, aim = null) {
-    if (!look) look = (own.find(o => o.kind === kind) || {}).look; const hero = !!PEOPLE.LOOK[kind], cls = look && PEOPLE.LOOK[look.as] ? look.as : kind, wear = hero ? gear && gear._ ? gear : worn[kind] || OUTFIT.shown(null, cls, look ? look.race : PEOPLE.LOOK[kind].race, look || PEOPLE.LOOK[kind]) : null, key = [kind, wear ? JSON.stringify(wear) : '', fine, look ? JSON.stringify(look) : '', aim ? [aim.t, aim.pull, aim.off ? 'off' : ''].join('/') : ''].join(); if (figures[key]) { if (!aim) FRAME[kind] = figures[key].userData.frame; return figures[key]; }
-    const p = PEOPLE.make(kind, look, { wear, aim });
+    if (!look) look = (own.find(o => o.kind === kind) || {}).look; const hero = !!PEOPLE.LOOK[kind], cls = look && PEOPLE.LOOK[look.as] ? look.as : kind, wear = hero ? gear && gear._ ? gear : worn[kind] || OUTFIT.shown(null, cls, look ? look.race : PEOPLE.LOOK[kind].race, look || PEOPLE.LOOK[kind]) : null, key = [kind, wear ? JSON.stringify(wear) : '', fine, look ? JSON.stringify(look) : '', aim ? [aim.t, aim.pull, aim.off ? 'off' : '', aim.slack ? 'slack' : ''].join('/') : ''].join(); if (figures[key]) { if (!aim) FRAME[kind] = figures[key].userData.frame; return figures[key]; }
+    const p = PEOPLE.make(kind, look, { wear, aim: aim && !aim.slack ? aim : null, slack: aim && aim.slack });
     const g = FORGE.make([p.L, p.G], .05 * fine * (p.big ? 1.3 : 1)); g.setAttribute('color', g.attributes.tint); g.deleteAttribute('tint'); g.scale(p.scale, p.scale, p.scale); if (g.userData.cloth) g.userData.cloth = g.userData.cloth.map(c => CLOTH.scaled(c, p.scale)); g.computeBoundingBox(); g.userData.head = p.head[1] * p.scale; g.userData.hx = p.head[0] * p.scale; g.userData.hz = p.head[2] * p.scale; { const j = p.p, h = j && j.hR && (/wizard|druid|warlock|sorcerer|monk|bard|mindwright|tinker/.test(cls) && !(wear && wear.off && wear.off !== 'lute') ? j.hL : j.hR); g.userData.palm = (h ? [h[0], h[1] + .17, h[2] + .1] : [p.head[0], p.head[1] * .92, p.head[2] + .4]).map(v => v * p.scale); } // where a spell gathers
+    { const j = p.p; if (j && j.hip && j.hR) { g.userData.joints = {}; for (const k in j) g.userData.joints[k] = j[k].map(v => v * p.scale); } } if (aim && aim.slack) return figures[key] = g;
     if (aim) { const j = p.p, k = p.scale, s = aim.t === 'xbow', D = s ? [0, 0, 1] : j.hL.map((v, i) => v - j.hR[i]), l = Math.hypot(...D), d = D.map(v => v / l), o = s ? j.hL.map((v, i) => (v + j.hR[i]) / 2 + [0, .096, .05][i]) : j.hR; g.userData.aim = { dir: d, tip: o.map((v, i) => (v + d[i] * (s ? .43 : .6)) * k) }; g.computeBoundingBox(); return figures[key] = g; }
     measure(kind, p); g.userData.frame = FRAME[kind]; return figures[key] = g;
   }
@@ -78,7 +79,9 @@
   let own = []; // the heroes the player has made or changed: [{kind, look}]
   window.MINIS = { mini, warm: k => figure(k),
     // The same figure taking aim. aim: {t: 'bow' or 'xbow', pull, off}; its userData.aim says where the arrowhead is and which way it points.
-    aimed: (kind, gear, aim) => figure(kind, gear, undefined, 2, aim), get own() { return own; }, set own(v) { own = v; }, get worn() { return worn; }, set worn(v) { worn = v; },
+    aimed: (kind, gear, aim) => figure(kind, gear, undefined, 2, aim),
+    // The same figure gone limp, with empty hands.
+    slack: (kind, gear) => figure(kind, gear, undefined, 2, { slack: 1 }), stood: (kind, gear) => figure(kind, gear), get own() { return own; }, set own(v) { own = v; }, get worn() { return worn; }, set worn(v) { worn = v; },
     // Lets go of every figure of a hero but the one in these clothes.
     prune(kind, wear) { const s = JSON.stringify(wear); for (const k in figures) if (k.startsWith(kind + ',') && !k.includes(s)) { figures[k].dispose(); delete figures[k]; } }, // Lets go of figures that were only tried on.
     forget(look) { const s = JSON.stringify(look); for (const k in figures) if (k.includes(s)) { figures[k].dispose(); delete figures[k]; } }, bake, FRAME, SIZE, KINDS: PEOPLE.KINDS, h: { ball, cyl, cone, box, ring, turn, flat, limb, chain, G, at, mesh, tiled, rocky }, COLORS: { WOOD, STEEL, GOLD, BONE, DARK, LEATH } };
