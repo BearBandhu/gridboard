@@ -46,28 +46,33 @@
   // Cloth that hangs on a figure (cloth.js): aC says where on its sheet a corner sits (column, row) and whether it is an outer or an inner face. uCloth holds how far each point of the sheet is from its rest, and below that how it has turned.
   const still = Object.assign(new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType), { needsUpdate: true }), CLOTH = `attribute vec3 aC;uniform sampler2D uCloth;
     vec3 weave(vec2 p,int o){ivec2 c=ivec2(floor(p));vec2 f=p-vec2(c);c.y+=o;return mix(mix(texelFetch(uCloth,c,0).xyz,texelFetch(uCloth,c+ivec2(1,0),0).xyz,f.x),mix(texelFetch(uCloth,c+ivec2(0,1),0).xyz,texelFetch(uCloth,c+ivec2(1,1),0).xyz,f.x),f.y);}
-    void hang(inout vec3 p,inout vec3 n){if(aC.z==0.||textureSize(uCloth,0).x<2)return;p+=weave(aC.xy,0);n=normalize(n+aC.z*weave(aC.xy,16));}`;
+    void hang(inout vec3 p,inout vec3 n){if(aC.z==0.||textureSize(uCloth,0).x<2)return;p+=weave(aC.xy,0);n=normalize(n+aC.z*weave(aC.xy,48));}`;
   // o: scale (size of strokes), amp (their strength), moss (colour on upward faces), bump; relief: strength of the materials' height and normal maps (see relief.js), for meshes that carry aQ and aM; tile: above 1 makes their pattern finer
   function paint(o = {}) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.rough ?? .92, metalness: 0, side: o.side ?? THREE.FrontSide, flatShading: !!o.flat }); if (o.color) m.color.set(o.color);
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, air, { uS: { value: o.scale ?? .55 }, uAmp: { value: o.amp ?? .55 }, uMoss: { value: new THREE.Color(o.moss || '#000') }, uMossK: { value: o.moss ? o.mossK ?? 1 : 0 }, uBump: { value: o.bump ?? .5 } }); const rel = o.relief; if (rel) Object.assign(s.uniforms, { uCloth: o.cloth || { value: still }, uRel: { value: RELIEF.tex() }, uKind: { value: RELIEF.P }, uRelief: { value: rel }, uTile: { value: o.tile || 1 } });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vO;varying vec3 vN;uniform float uTime;' + (rel ? RELIEF.VERT + CLOTH : ''))
-        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvN=normal;' + (rel ? 'vQ=normalize(aQ);vM=aM;vec3 cP=position;hang(cP,objectNormal);' : ''))
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vO;varying vec3 vN;uniform float uTime;' + (rel ? 'attribute vec2 aS;varying vec2 vS;' + RELIEF.VERT + CLOTH : ''))
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvN=normal;' + (rel ? 'vQ=normalize(aQ);vM=aM;vS=aS;vec3 cP=position;hang(cP,objectNormal);' : ''))
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;' + (rel ? 'transformed=cP;' : '') + (o.sway ? 'float sw=pow(clamp((' + o.sway + '-position.y)/' + o.sway + ',0.,1.),1.3);transformed.z+=sw*(.05*sin(uTime*1.3+position.x*5.)+.03*sin(uTime*2.1+position.y*4.));' : ''))
         .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wP=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwP=instanceMatrix*wP;\n#endif\nvW=(modelMatrix*wP).xyz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;uniform float uS,uAmp,uMossK,uBump;uniform vec3 uMoss;' + (rel ? RELIEF.FRAG + 'uniform mat3 normalMatrix;' : '') + FOG + `
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;uniform float uS,uAmp,uMossK,uBump;uniform vec3 uMoss;' + (rel ? 'varying vec2 vS;' + RELIEF.FRAG + 'uniform mat3 normalMatrix;' : '') + FOG + `
         float str(vec3 p,vec3 n){vec3 w=pow(abs(n),vec3(6.));w/=w.x+w.y+w.z;return texture2D(uStroke,p.zy*uS).r*w.x+texture2D(uStroke,p.xz*uS).r*w.y+texture2D(uStroke,p.xy*uS).r*w.z;}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
           vec3 oN=normalize(vN);float br=str(vO,oN),b2=${rel ? 'br' : 'str(vO*2.7+3.1,oN)'};float bv=(br-.5)*1.5+(b2-.5)*.7;
-          ${rel ? 'vec4 qi=vec4(-vQ.xyz,vQ.w);float tall;vec4 rl=relief(qrot(qi,vO),qrot(qi,oN),tall);diffuseColor.rgb*=max(.2,1.+rl.w*uRelief);' : ''}
+          ${rel ? 'vec4 qi=vec4(-vQ.xyz,vQ.w);float tall;vec4 rl=vS.x>1.?strand(vS,tall):relief(qrot(qi,vO),qrot(qi,oN),tall);diffuseColor.rgb*=max(.2,1.+rl.w*uRelief);' : ''}
           diffuseColor.rgb*=1.+uAmp*bv;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(.86,.96,1.12),vec3(1.12,1.02,.86),clamp(br*1.6-.3,0.,1.)),uAmp);
           if(uMossK>0.){vec3 wn=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz);float mk=smoothstep(.55,.82,wn.y+bv*.35)*uMossK;diffuseColor.rgb=mix(diffuseColor.rgb,uMoss*(1.+bv*.7),mk);}`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + (rel ? '\nroughnessFactor=clamp(uKind[int(vM+.5)].w-(tall-.5)*.2,.2,1.);' : ''))
         .replace('#include <normal_fragment_maps>', rel ? `#include <normal_fragment_maps>
           {vec3 g=normalMatrix*qrot(vQ,rl.xyz);normal=normalize(normal-uRelief*(g-normal*dot(g,normal)));}` : `#include <normal_fragment_maps>
           {vec3 dx=dFdx(vViewPosition),dy=dFdy(vViewPosition);float h=(br*.7+b2*.3)*uBump*.05/uS;vec3 r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);normal=normalize(max(abs(det),1e-9)*normal-g);}`)
-        .replace('#include <opaque_fragment>', `{vec3 V=normalize(vViewPosition);float rim=pow(1.-clamp(dot(normal,V),0.,1.),3.);outgoingLight+=uRim*rim*(.25+diffuseColor.rgb)*smoothstep(-.2,.9,normal.y);outgoingLight=haze(outgoingLight,vW);}
+        .replace('#include <opaque_fragment>', (rel ? `
+          #if NUM_DIR_LIGHTS > 0
+          // Hair shines in a band across its strands.
+          if(vS.x>1.){vec3 st=normalize(normalMatrix*qrot(vQ,vec3(rl.x*.35,1.,0.))),hv=normalize(directionalLights[0].direction+normalize(vViewPosition));float sh=dot(st,hv)+(tall-.5)*.5;float lit=dot(reflectedLight.directDiffuse,vec3(.33))/(dot(diffuseColor.rgb,vec3(.33))+.02);outgoingLight+=(diffuseColor.rgb*.8+.03)*lit*pow(max(0.,1.-sh*sh),14.)*.7*smoothstep(-.1,.5,dot(normal,hv));}
+          #endif
+` : '') + `{vec3 V=normalize(vViewPosition);float rim=pow(1.-clamp(dot(normal,V),0.,1.),3.);outgoingLight+=uRim*rim*(.25+diffuseColor.rgb)*smoothstep(-.2,.9,normal.y);outgoingLight=haze(outgoingLight,vW);}
           #include <opaque_fragment>
           #ifdef OPAQUE
           if(hz>.3)gl_FragColor.a=.5;

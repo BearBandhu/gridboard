@@ -11,8 +11,8 @@ window.CORPSE = function (T, { scene, vfx, tween, wait, calm, board, play }) {
   const dice = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   // ---------- cutting ----------
-  const LIST = [['position', 3, Float32Array], ['normal', 3, Float32Array], ['color', 3, Float32Array], ['aQ', 4, Int16Array, true], ['aM', 1, Float32Array]];
-  const open = g => { const o = { I: Array.from(g.index.array), n: g.attributes.position.count, part: Array.from(g.userData.part || []) }; if (!o.part.length) o.part = new Array(o.n).fill(0); for (const [k] of LIST) o[k] = Array.from(g.attributes[k].array); return o; };
+  const LIST = [['position', 3, Float32Array], ['normal', 3, Float32Array], ['color', 3, Float32Array], ['aQ', 4, Int16Array, true], ['aM', 1, Float32Array], ['aS', 2, Float32Array]];
+  const open = g => { const o = { I: Array.from(g.index.array), n: g.attributes.position.count, part: Array.from(g.userData.part || []) }; if (!o.part.length) o.part = new Array(o.n).fill(0); for (const [k, n] of LIST) o[k] = g.attributes[k] ? Array.from(g.attributes[k].array) : new Array(o.n * n).fill(0); return o; };
   const close = o => { const g = new T.BufferGeometry(); for (const [k, n, A, q] of LIST) g.setAttribute(k, new T.BufferAttribute(A.from(o[k]), n, q)); g.setIndex(o.I); return g; };
   const at = (o, i) => [o.position[i * 3], o.position[i * 3 + 1], o.position[i * 3 + 2]];
   // f(place, part) tells the side: above zero comes off. Gives both pieces and the points where living tissue was cut through.

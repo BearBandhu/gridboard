@@ -1,7 +1,7 @@
 window.HUSH = 1; // people.js draws the Hushkin
 // The first screen: play alone or together. The scripts of the game are loaded after the choice.
 {
-  const $ = id => document.getElementById(id), DRAW = ['sculpt.js', 'relief.js', 'clay.js', 'forge.js', 'body.js', 'cloth.js', 'heads.js', 'armour.js', 'people.js'], SCENE = ['landmarks.js', 'cards.js', 'houses.js', 'terrain.js', 'frame.js', 'scenery.js'];
+  const $ = id => document.getElementById(id), DRAW = ['sculpt.js', 'relief.js', 'clay.js', 'forge.js', 'body.js', 'cloth.js', 'heads.js', 'hair.js', 'armour.js', 'people.js'], SCENE = ['landmarks.js', 'cards.js', 'houses.js', 'terrain.js', 'frame.js', 'scenery.js'];
   const MODES = {
     roguelike: { save: 'gridboard.run', at: J => J.run && !J.run.over ? `On the road, stop ${J.run.path.length} of ${J.run.rows + 1}` : '', css: ['rogue/style.css', 'rogue/chart.css', 'rogue/online.css'], js: ['rogue/data.js', 'rogue/layouts.js', 'rogue/raids.js', 'rogue/spells.js', 'classes.js', 'gear.js', 'rogue/heroes.js', 'rogue/rules.js', 'slain.js', 'powers.js', 'elements.js', 'ground.js', 'homes.js', 'rogue/road.js', 'rogue/venture.js', 'rogue/world.js', 'rogue/hush.js', 'rogue/shares.js', ...DRAW, 'rogue/foes.js', 'rogue/strangers.js', 'rogue/hush-art.js', 'minis.js', ...SCENE, 'rogue/boards.js', 'rogue/mods.js', 'vfx.js', 'corpse.js', 'stage.js', 'wind.js', 'table.js', 'surface.js', 'portraits.js', 'rogue/portraits.js', 'vault.js', 'wardrobe.js', 'maker.js', 'sight.js', 'rogue/stealth.js', 'rogue/land.js', 'rogue/chart.js', 'rogue/net.js', 'rogue/tavern.js', 'rogue/online.js', 'rogue/tour.js', 'rogue/game.js'] }
   };

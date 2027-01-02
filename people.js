@@ -36,33 +36,7 @@
         block(add(C, N, .02), [.062, .062, .04], [0, atan2(N[0], N[2]), 0], { c: IRON, ch: .72, m: 'metal' }), ...[-1, 1].map(s => plank(add(add(C, Y, s * .07), N, .022), add(add(C, Y, s * r * .9), N, .012), [.017, .012], undefined, { c: IRON, side: X, m: 'metal' }))]; }
   };
 
-  // ---------- beards ----------
-  // They hang from the flat face: cheeks from the ears down the jaw, a moustache across the plane, then the mass, which leans out so that it lies on the chest.
-  // S(from, to, size, size, extra) makes one slab of hair; d and l are its darker and lighter clay. Sizes are in heads.
   const RING = { m: 'metal', c: '#b08a45', k: .003, ch: .8, ext: 0 };
-  const jaw = (S, two, w = 1) => two(s => [S([s * .08, .03, .02], [s * .088 * w, -.085, .05], [.05, .02], [.058, .032], { side: [0, 0, 1] }), S([s * .086 * w, -.06, .055], [s * .07 * w, -.17, .1], [.056, .034], [.05, .05], { side: [0, 0, 1] })]);
-  const tache = (S, two, c, len = 1, under) => [S([0, -.07, .1], [0, -.125, .14], [.085, .03], [.1, .036], { c: under }), ...two(s => [S([s * .012, -.012, .112], [s * .07, -.05, .136], [.026, .026], [.034, .034], { c, side: [0, 1, 0], k: .001 }), S([s * .066, -.046, .136], [s * .122, -.062 - .045 * len, .134], [.034, .034], [.024, .026], { c, side: [0, 1, 0], k: .006 }), S([s * .118, -.06 - .045 * len, .134], [s * (.15 + .014 * len), -.058 - .03 * len, .126], [.023, .024], [.007, .008], { c, side: [0, 1, 0], k: .006 })])];
-  const mass = (S, w = 1) => [S([0, -.07, .092], [0, -.18, .135], [.092 * w, .046], [.128 * w, .074]), S([0, -.17, .135], [0, -.3, .185], [.128 * w, .074], [.108 * w, .062])];
-  // A plait of n knots ending in a ring and a tuft.
-  const plait = (S, x, y, z, n, r, out, c1, c2) => { const L = []; for (let i = 0; i < n; i++) { const a = [x + out * i, y - i * r * 1.25, z + i * .008], s = i % 2 ? 1 : -1; L.push(S([a[0] - s * r * .42, a[1], a[2]], [a[0] + s * r * .36, a[1] - r * 1.35, a[2] + .004], [r * (1 - i * .04), r * .86], [r * (.86 - i * .04), r * .8], { c: i % 2 ? c1 : c2, k: .003, ch: .76 })); } const e = [x + out * n, y - n * r * 1.25 - r * .1, z + n * .008]; L.push(S(e, [e[0], e[1] - r * .62, e[2]], [r * .8, r * .8], undefined, RING), S([e[0], e[1] - r * .6, e[2]], [e[0] + out, e[1] - r * 1.5, e[2]], [r * .66, r * .6], [r * .85, r * .72], { c: c2, k: .004 }), S([e[0] + out, e[1] - r * 1.45, e[2]], [e[0] + out * 2, e[1] - r * 2.6, e[2]], [r * .85, r * .72], [r * .16, r * .16], { c: c2, k: .006 })); return L; };
-  const BEARDS = {
-    // Close to the jaw, for people who are not dwarves.
-    short: (S, two, d, l, u) => [two(s => S([s * .076, .02, .03], [s * .062, -.1, .07], [.046, .016], [.046, .02], { side: [0, 0, 1] })), S([0, -.058, .084], [0, -.155, .088], [.062, .034], [.036, .032]), two(s => [S([s * .004, -.038, .11], [s * .046, -.05, .108], [.017, .017], [.017, .017], { c: l, side: [0, 1, 0], k: .004 }), S([s * .044, -.048, .108], [s * .062, -.082, .1], [.017, .017], [.009, .012], { c: l, k: .006 })])],
-    // One great beard in layered locks, down to the belt.
-    great: (S, two, d, l, u) => [jaw(S, two, 1.12), mass(S, 1.1), [[-.122, .32, .04, d], [.122, .32, .04, d], [-.07, .4, .046, l], [.07, .4, .046, l], [0, .47, .052, undefined]].map(([x, y, w, c], i) => [S([x * .8, -.13, .17 - Math.abs(x) * .25], [x, -.25, .222 - Math.abs(x) * .3], [w * .9, .034], [w * 1.12, .04], c ? { c, k: .004 } : { k: .004 }), S([x, -.24, .222 - Math.abs(x) * .3], [x * .62, -y, .248 - Math.abs(x) * .2], [w * 1.12, .04], [.01, .012], c ? { c, k: .006 } : { k: .006 })]), tache(S, two, l, 1.15, u)],
-    // A full jaw gathered in three ringed tails.
-    plaited: (S, two, d, l, u) => [jaw(S, two, 1.1), mass(S, 1.08), S([0, -.12, .17], [0, -.27, .228], [.062, .036], [.05, .044], { c: l, k: .004 }), plait(S, 0, -.27, .232, 2, .046, 0, d, l), two(s => [S([s * .078, -.13, .145], [s * .098, -.23, .19], [.042, .04], [.036, .038], { k: .004 }), plait(S, s * .102, -.22, .2, 1, .036, s * .008, l, d)]), tache(S, two, l, 1, u)],
-    // Parted into two heavy horns.
-    forked: (S, two, d, l, u) => [jaw(S, two, 1.12), mass(S, 1.12), two(s => [S([s * .048, -.13, .168], [s * .07, -.27, .222], [.058, .042], [.056, .046], { c: l, k: .004 }), S([s * .07, -.262, .222], [s * .08, -.3, .234], [.05, .046], [.048, .044], RING), S([s * .08, -.29, .234], [s * .105, -.37, .25], [.052, .042], [.046, .036], { k: .004 }), S([s * .105, -.36, .25], [s * .165, -.44, .27], [.046, .036], [.008, .01], { k: .01 })]), tache(S, two, l, 1.1, u)],
-    // Cut straight across like a spade, with a carved band.
-    square: (S, two, d, l, u) => [jaw(S, two, 1.16), mass(S, 1.2), [-1.5, -.5, .5, 1.5].map((x, i) => S([x * .054, -.12, .165 - Math.abs(x) * .008], [x * .062, -.37 + Math.abs(x) * .012, .238 - Math.abs(x) * .012], [.03, .036], [.036, .044], { c: i % 2 ? l : d, k: .003, ch: .84 })), S([-.13, -.292, .216], [.13, -.292, .216], [.016, .058], undefined, { ...RING, side: [0, 1, 0] }), tache(S, two, l, .9, u)]
-  };
-
-  Object.assign(BEARDS, {
-    tache: (S, two, d, l) => two(s => [S([s * .004, -.04, .112], [s * .05, -.052, .112], [.02, .018], [.019, .017], { c: l, side: [0, 1, 0], k: .004 }), S([s * .048, -.05, .112], [s * .088, -.03, .1], [.019, .017], [.006, .008], { c: l, side: [0, 1, 0], k: .005 })]),
-    goatee: (S, two, d, l) => [BEARDS.tache(S, two, d, l), S([0, -.095, .1], [0, -.2, .115], [.034, .022], [.012, .012], { k: .008 })],
-    full: (S, two, d, l) => [two(s => S([s * .078, .03, .02], [s * .068, -.11, .065], [.05, .02], [.054, .028], { side: [0, 0, 1] })), S([0, -.075, .08], [0, -.18, .1], [.078, .038], [.06, .04]), S([0, -.17, .1], [0, -.25, .115], [.058, .04], [.022, .022]), BEARDS.tache(S, two, d, l)]
-  });
   // Paint on the flat of the face: [from, to, half width, colour].
   // Eye patches picked as part of the face: they stay on under hats, and do without a slot.
   const EYEP = {
@@ -126,26 +100,9 @@
     if (o.ear) for (const s of [-1, 1]) L.push(P([s * .075, .0, -.005], [s * (.09 + o.ear * .7), .02 + o.ear * .55, -.03 - o.ear * .2], [.03, .017], [.01, .009], { ...sk, side: [0, 0, 1] })); else if (!o.squid) for (const s of [-1, 1]) L.push(P([s * .08, -.03, -.005], [s * .086, .03, -.01], [.022, .014], undefined, { ...sk, side: [0, 0, 1], k: .006 }));
     if (o.tusk) for (const s of [-1, 1]) L.push(P([s * .03, -.085, .1], [s * .035, -.04, .114], [.009, .009], [.004, .004], { c: BONE }));
     if (o.mark && MARKS[o.mark[0]]) L.push(...MARKS[o.mark[0]](o.mark[1]).map(([a, b, r, m]) => plank(q(...a, .1), q(...b, .1), S(r, .06), undefined, { op: 3, c: m, soft: .005, side: abs(a[0] - b[0]) > abs(a[1] - b[1]) ? [0, 1, 0] : [1, 0, 0] })));
-    const slab = (a, b, s1, s2, x) => P(a, b, s1, s2, { c: h, k: .008, m: 'hair', ...x });
-    // Every style starts from a skin of hair that follows the head. What hangs, stands or is tied comes on top. Under a hat only what shows below it is made.
-    const under = HATS[o.hat] && !['circlet', 'band', 'goggles', 'antlers', 'crown', 'thought', 'patch', 'mask', 'cinders'].includes(o.hat), grow = (thick, line, x) => HEADS.hair(F, H, hz, { thick: under ? .006 : thick, line, ...x }, { c: h }), tufts = (a, b) => (i, v) => a + b * (((i * 7 + (v * 5 | 0) * 3) % 5) / 4 - .5);
-    const lock = (P1, w1, w2, t = .016, x) => P1.slice(1).map((q1, i) => { const n = P1.length - 1, k = i / n, r = (i + 1) / n; return slab(P1[i], q1, [w1 + (w2 - w1) * k, t * (1 - k * .35)], [w1 + (w2 - w1) * r, t * (1 - r * .35)], { k: .004, ...x }); });
-    const HAIR = {
-      under: () => [grow(.006, 'peak')],
-      crop: () => [grow(.008, 'high')],
-      short: () => [grow(tufts(.018, .006), 'full'), lock([[-.035, .166, -.03], [-.03, .16, .05], [-.036, .122, .108]], .036, .026), lock([[.03, .168, -.04], [.036, .158, .05], [.034, .128, .106]], .034, .022)],
-      swept: () => [grow((i, v) => .014 + (i < 4 ? .012 * v : .003), 'peak'), lock([[-.03, .112, .104], [-.03, .16, .076], [-.022, .186, .0], [-.012, .166, -.09]], .03, .036, .017), lock([[.034, .114, .1], [.034, .158, .07], [.03, .178, -.01], [.026, .15, -.1]], .026, .03, .015)],
-      loose: () => [grow(tufts(.02, .005), 'low'), ...two(s => [lock([[s * .05, .15, .05], [s * .086, .09, .06], [s * .097, -.0, .045], [s * .092, -.1, .045]], .034, .02, .014, { side: [0, 0, 1] }), lock([[s * .04, .12, -.07], [s * .052, .03, -.114], [s * .056, -.06, -.112], [s * .05, -.15, -.095]], .04, .022, .018)])],
-      long: () => [grow(.017, 'peak'), ...two(s => [lock([[s * .06, .14, .03], [s * .094, .06, .03], [s * .104, -.06, .03], [s * .1, -.19, .045]], .04, .02, .014, { side: [0, 0, 1] }), lock([[s * .036, .125, -.07], [s * .046, .04, -.116], [s * .05, -.08, -.122], [s * .046, -.29, -.108]], .046, .026, .02)]), lock([[0, .12, -.08], [0, .04, -.12], [0, -.1, -.127], [0, -.32, -.112]], .034, .018, .02)],
-      pony: () => [grow(.012, 'peak'), slab([0, .085, -.105], [0, .1, -.15], [.028, .028], [.026, .026], { c: dark(h, .6) }), lock([[0, .1, -.14], [0, .04, -.2], [0, -.08, -.205], [.01, -.22, -.165]], .034, .016, .03)],
-      bun: () => [grow(.012, 'peak'), slab([0, .075, -.1], [0, .1, -.125], [.03, .03], undefined, { c: dark(h, .6) }), slab([0, .095, -.115], [0, .12, -.185], [.044, .044], [.036, .036], { ch: .74 }), ...two(s => lock([[s * .068, .1, .07], [s * .084, .03, .056], [s * .08, -.05, .06]], .012, .006, .008, { side: [0, 0, 1] }))],
-      braid: () => [grow(.013, 'peak'), ...[0, 1, 2, 3, 4].map(i => slab([(i % 2 - .5) * .02, .0 - i * .062, -.122 - i * .004], [(.5 - i % 2) * .02, -.07 - i * .062, -.125 - i * .004], [.042 - i * .005, .032], [.03 - i * .003, .024], { k: .003 }))],
-      braids: () => [grow(.017, 'full'), ...two(s => [0, 1, 2, 3].map(i => slab([s * (.09 + i * .01), .0 - i * .062, .01 + i * .02], [s * (.098 + i * .01), -.065 - i * .062, .025 + i * .02], [.028 - i * .002, .022], [.018, .016], { k: .003 })))],
-      curls: () => { const C = [grow(.016, 'full')]; for (let i = 0; i < 24; i++) { const y = 1 - i / 23 * 1.3, a = i * 2.4, r = Math.sqrt(max(0, 1 - y * y)), v = [cos(a) * r * .094, .048 + y * .116, -.004 + sin(a) * r * .108]; if (v[2] > .05 && v[1] < .1) continue; C.push(slab(add(v, [0, -.022, 0]), add(v, [0, .024, 0]), [.028, .028], [.024, .024], { side: [cos(i), 0, sin(i)], k: .003, ch: .74, c: i % 3 ? h : dark(h, 1.2) })); } return C; },
-      crest: () => [slab([0, .1, .07], [0, .172, .045], [.022, .026], [.016, .024]), slab([0, .12, .03], [0, .215, -.015], [.024, .042], [.014, .036]), slab([0, .115, -.05], [0, .205, -.095], [.024, .042], [.014, .034]), slab([0, .05, -.09], [0, .11, -.175], [.024, .038], [.012, .03]), slab([0, -.03, -.09], [0, -.2, -.135], [.026, .026], [.014, .014])]
-    }; HAIR.twin = HAIR.braids;
-    if (HAIR[o.hair]) L.push(HAIR[o.hair]().flat(9).filter(l => !under || l.geo || l.y < H[1] + .07 * hz && !(/^(helm|horns|jaw|wyrm|great|sallet|beak)$/.test(o.hat) && l.z > H[2] - .05)));
-    if (BEARDS[o.beard]) { const lean = o.lean ?? .35, f = v => [v[0], v[1], v[2] > .135 ? .135 + (v[2] - .135) * lean : v[2]]; L.push(BEARDS[o.beard]((a, b, s1, s2, x) => slab(f(a), f(b), s1, s2, x), two, dark(h, .66), dark(h, 1.34), dark(h, .42)).flat(9).filter(l => l && (!/^(great|sallet|beak|mask)$/.test(o.hat) || l.y < H[1] - .13 * hz))); }
+    // Hair and beard, lock by lock (hair.js). Under a hat only what shows below it is made.
+    const shut = /^(helm|horns|jaw|wyrm|great|sallet|beak)$/.test(o.hat), under = HATS[o.hat] && !['circlet', 'band', 'goggles', 'antlers', 'crown', 'thought', 'patch', 'mask', 'cinders'].includes(o.hat) ? shut ? 2 : 1 : 0;
+    L.push(HAIRDO.grow(o, p, F, under, 0, RING)); if (HAIRDO.CUT[o.beard] !== undefined) L.push(HAIRDO.beard(o, p, /^(great|sallet|beak|mask)$/.test(o.hat), RING));
     if (o.beard === 'stubble') L.push(plank(q(0, -.045, .09), q(0, -.128 - (o.chin || 0), .09), S(.12, .05), undefined, { op: 3, c: h, a: .4, soft: .02 }));
     if (o.squid) (window.HUSH ? ALIEN.hush : ALIEN.squid)(L, o, c, P, two, sk);
     // A dragonborn: a blunt muzzle, a crest of horns laid back and small spikes along the jaw.

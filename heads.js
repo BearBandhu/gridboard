@@ -26,11 +26,13 @@
   // Places a head-sized lump: H is the middle of the head, s its size.
   const lumpAt = (H, s, d, geo, o) => ({ d: (x, y, z) => d((x - H[0]) / s, (y - H[1]) / s, (z - H[2]) / s) * s, x: H[0], y: H[1], z: H[2], r: .2 * s, t: .05, k: 0, op: 0, geo: close => { const M = geo(close); for (const p of M.P) { p[0] = p[0] * s + H[0]; p[1] = p[1] * s + H[1]; p[2] = p[2] * s + H[2]; } return M; }, ...o });
   function skull(F, H, s, o) {
-    return lumpAt(H, s, F.dist, close => { const fine = close ? 11 : 2, ys = []; if (close) for (let i = 0; i <= 42; i++) ys.push(F.low + (TOP - F.low) * i / 42); else for (const [y] of LEVELS) ys.push(y); if (!close) { ys[0] = F.low; ys.splice(1, 1, F.low + .014); ys.splice(9, 0, .128); ys.splice(8, 0, .105); }
+    return lumpAt(H, s, F.dist, close => { const fine = close ? 11 : 2, ys = []; if (close) for (let i = 0; i <= 42; i++) ys.push(F.low + (TOP - F.low) * i / 42); else for (const [y] of LEVELS) ys.push(y); if (!close) { ys[0] = F.low; ys.splice(1, 1, F.low + .014); ys.splice(9, 0, .128); ys.splice(8, 0, .105); ys.sort((a, b) => a - b); }
       const R = ys.map(y => ringOf(F.half(y, fine)).map(([x, z]) => [x, y, z])), [, , z0] = [0, 0, .045]; return skin(R, [0, F.low - .003, z0], [0, TOP + .003, -.012], [0, 0, 0, 1]); }, { m: 'skin', ...o });
   }
   // Hairlines: how far down the hair grows at each place from the middle of the brow round to the nape. The places are those of `half`.
   const LINES = { full: [.098, .098, .096, .09, .062, .012, .016, -.03, -.075, -.095, -.1, -.1], high: [.112, .114, .118, .112, .075, .02, .024, -.02, -.06, -.082, -.088, -.088], peak: [.09, .1, .108, .1, .066, .01, .016, -.03, -.075, -.095, -.1, -.1], low: [.084, .084, .082, .076, .05, -.02, -.0, -.045, -.085, -.1, -.104, -.104] };
+  // How far down the hair grows at a place seen from above.
+  const edge = (F, name) => { const L = LINES[name], ref = F.half(.05).map(([x, z]) => atan2(x, z)); return (x, z) => { const a = atan2(abs(x), z); let i = 0; while (i < ref.length - 2 && a > ref[i + 1]) i++; const t = min(1, max(0, (a - ref[i]) / (ref[i + 1] - ref[i] || 1))); return L[i] + (L[i + 1] - L[i]) * t; }; };
   // thick: of the hair, or a function of (place 0..11, height 0..1); lie: which way the strands run.
   function hair(F, H, s, { line = 'full', thick = .016, lie = [0, .5, .86], drop = 0 } = {}, o) {
     const L = LINES[line].map((y, i) => y - (i > 6 ? drop : 0)), full = [...L, ...L.slice(1, -1).reverse()], n = full.length, T = typeof thick === 'function' ? thick : () => thick, ref = F.half(.05).map(([x, z]) => atan2(x, z)), line1 = (x, z) => { const a = atan2(abs(x), z); let i = 0; while (i < ref.length - 2 && a > ref[i + 1]) i++; const t = min(1, max(0, (a - ref[i]) / (ref[i + 1] - ref[i] || 1))); return L[i] + (L[i + 1] - L[i]) * t; };
@@ -40,5 +42,5 @@
       const X = unit(cross(lie, [1, 0, 0])), q = FORGE.quat([1, 0, 0], unit(lie), unit(cross([1, 0, 0], unit(lie)))); return skin(rows, null, [0, TOP + T(0, 1, 0) + .002, -.012], q, r => r === 1 ? 1 : 0);
     }, { m: 'hair', ...o });
   }
-  window.HEADS = { shape, skull, hair, TOP };
+  window.HEADS = { shape, skull, hair, line: edge, TOP };
 })();

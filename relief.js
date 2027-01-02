@@ -14,7 +14,7 @@
     ['clay', 1.7, .8, .3, .92, .012, (x, y) => { const c = cells(x, y, 5, 5, 3); return fbm(x, y, 4, 4, 1) * .6 + ss(0, .5, c[1] - c[0]) * .25 + noise(x, y, 32, 32, 5) * .15; }],
     ['cloth', 1.9, .62, .4, .95, .02, (x, y) => { const w = noise(x, y, 3, 2, 7) - .5, f = .5 + .5 * sin(TAU * (3 * x + w * .9)), g = .5 + .5 * sin(TAU * (5 * x + 1 * y + w * 1.4)), a = x * 64, b = y * 64, up = (floor(a) + floor(b)) & 1, t = up ? sin(PI * (a - floor(a))) : sin(PI * (b - floor(b))); return f * f * .48 + g * .22 + noise(x, y, 6, 4, 8) * .2 + t * .09; }],
     ['skin', 2.2, .4, .16, .78, .01, (x, y) => { const c = cells(x, y, 24, 24, 11); return fbm(x, y, 4, 3, 12) * .84 + min(1, c[0] * 1.3) * .06 + noise(x, y, 48, 48, 14) * .1; }],
-    ['hair', 3, .85, .55, .7, .016, (x, y) => { const w = (noise(x, y, 4, 2, 20) - .5) * .16, u = x + w, a = .5 + .5 * sin(TAU * (6 * u + .2 * sin(TAU * y))), b = noise(u - floor(u), y, 40, 2, 21), c = noise(u - floor(u), y, 90, 3, 22); return a * .45 + b * .35 + c * .2; }],
+    ['hair', 3, .8, .62, .6, .008, (x, y) => { const w = (noise(x, y, 5, 2, 20) - .5) * .05, u = x + w, k = u - floor(u), n = noise(k, y, 26, 1, 21), a = noise(k, y, 64, 2, 22), b = noise(k, y, 118, 3, 23), gap = ss(.0, .16, abs(noise(k, y, 34, 1, 24) - .5)); return n * .24 + a * .3 + b * .2 + gap * .26; }],
     ['leather', 3.4, .6, .36, .72, .008, (x, y) => { const c = cells(x, y, 22, 22, 30), d = ss(.02, .34, c[1] - c[0]); const f = abs(noise(x, y, 5, 4, 31) - .5), k = ss(0, .05, f); return d * .2 + fbm(x, y, 4, 4, 33) * .5 + k * .3; }],
     ['metal', 2.2, .75, .3, .42, .008, (x, y) => { const c = cells(x, y, 10, 10, 40); const d = min(1, c[0] * 1.2); return d * d * .5 + noise(x, y, 5, 5, 41) * .3 + (1 - ss(0, .03, abs(noise(x, y, 14, 3, 43) - .5))) * -.12 + .2; }],
     ['wood', 1.6, 1, .5, .88, .016, (x, y) => { const w = (noise(x, y, 3, 2, 50) - .5) * .22, u = x + w, k = u - floor(u), g = .5 + .5 * sin(TAU * (9 * u + 1.2 * sin(TAU * (y + .3 * x)) * .4)), f = noise(k, y, 56, 3, 51), crack = ss(.0, .05, abs(noise(k, y, 12, 2, 52) - .42)); return g * .36 + f * .3 + crack * .34; }],
@@ -46,6 +46,8 @@
   // For a shader: aQ turns the grain of a piece into the piece itself, aM is its material. Both stay the same all over a triangle.
   const VERT = 'attribute vec4 aQ;attribute float aM;flat varying vec4 vQ;flat varying float vM;', FRAG = `precision highp sampler2DArray;uniform sampler2DArray uRel;uniform vec4 uKind[${KINDS.length}];uniform float uRelief,uTile;flat varying vec4 vQ;flat varying float vM;
     vec3 qrot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+    // The same for hair that carries its own strand coordinates: x across the lock, y along it, in metres.
+    vec4 strand(vec2 s,out float tall){vec4 K=uKind[int(vM+.5)];vec4 a=texture(uRel,vec3(s*vec2(4.2,1.15),floor(vM+.5)));tall=a.z;return vec4((a.x-.5)*4.*K.y,(a.y-.5)*K.y,0.,(a.w-.5)*2.*K.z);}
     // xyz: slope of the surface in the piece's own space, w: hollow or rise.
     vec4 relief(vec3 p,vec3 n,out float tall){vec4 K=uKind[int(vM+.5)];float L=floor(vM+.5);p*=K.x*uTile;vec3 w=pow(abs(n),vec3(8.));w/=w.x+w.y+w.z;
       vec4 a=texture(uRel,vec3(p.zy,L)),b=texture(uRel,vec3(p.xz+.37,L)),c=texture(uRel,vec3(p.xy+.61,L));vec2 A=(a.xy-.5)*4.,B=(b.xy-.5)*4.,C=(c.xy-.5)*4.;tall=a.z*w.x+b.z*w.y+c.z*w.z;
